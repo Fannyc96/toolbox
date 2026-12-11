@@ -10,6 +10,7 @@ const items: { href: string; label: string; icon: ToolIconKind }[] = [
   { href: '/packing/', label: '家私集', icon: 'packing' },
   { href: '/recipes/', label: '食譜', icon: 'recipes' },
   { href: '/news/', label: 'newsfeed', icon: 'news' },
+  { href: '/cafes/', label: 'Cafes', icon: 'cafes' },
 ]
 
 export default function AppNav() {

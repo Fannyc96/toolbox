@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#FFFBEF">
+<title>Cafes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* 版面與 toolbox 其他工具一致：奶油底、白卡片、藍色重點。
+   上半部：可收合的條件卡片（Must have / Nice to have 兩個框 + 區域 + 地圖）
+   下半部：像試算表的列表，可排序；店名顏色代表 tier（藍 / 琥珀 / 灰，沿用家私集的三種狀態色） */
+:root {
+  --bg: #FFFBEF; --card: #FFFFFF; --alt: #FFF5D6;
+  --blue: #185FA5; --blue-bg: #E4EFFF; --line: #C8DCEF; --line2: #A8C4E0;
+  --ink: #1A2A3C; --mid: #3D5A78; --muted: #6F8BA8;
+  --t1: #185FA5; --t2: #8A6200; --t3: #68727D; --t0: #B3BCC5;
+  --amb-bg: #FFF5CC; --gry-bg: #F0F2F4; --danger: #B83232;
+  --f-display: "Noto Serif TC", "Songti TC", serif;
+  --f-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+body { font: 15px/1.6 var(--f-body); background: var(--bg); color: var(--ink); min-height: 100vh; min-height: 100dvh; overflow-x: hidden; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 1000; background: var(--bg); }
+button, input, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.wrap { max-width: 880px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* Header（與家私集相同） */
+.hdr { padding-top: max(32px, env(safe-area-inset-top)); padding-bottom: 16px; }
+.hdr .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hdr-title { font: 800 clamp(30px, 6vw, 44px)/1.2 var(--f-display); letter-spacing: .01em; }
+.hbtn { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; line-height: 1.5; color: var(--ink); background: var(--blue-bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
+.hbtn svg { color: var(--blue); }
+.hbtn:hover { border-color: var(--blue); }
+
+/* 條件卡片 */
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.ptog { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: var(--blue-bg); padding: 10px 16px; text-align: left; cursor: pointer; min-height: 48px; }
+.panel:not(.closed) .ptog { border-bottom: 1px solid var(--line); }
+.ptog .sm { flex: 1; font-size: 14px; line-height: 1.45; color: var(--mid); }
+.ptog .sm b { color: var(--ink); }
+.ptog .ch { flex: none; font-size: 13px; color: var(--blue); font-weight: 500; display: flex; align-items: center; gap: 4px; }
+.ptog .ch svg { transition: transform .2s; }
+.panel.closed .ch svg { transform: rotate(180deg); }
+.pbody { padding: 14px 16px 16px; }
+.panel.closed .pbody { display: none; }
+.cap { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 12px; font-size: 14px; cursor: pointer; line-height: 1.6; white-space: nowrap; }
+.chip.must { background: var(--blue); border-color: var(--blue); color: #fff; }
+.chip.nice { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
+.chip .x { margin-left: 6px; opacity: .7; }
+.shelf { border: 1px dashed var(--line2); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; min-height: 48px; }
+.shelf h4 { font-size: 12px; font-weight: 700; color: var(--mid); margin-bottom: 6px; }
+.shelf .empty { font-size: 13px; color: var(--muted); }
+.chip.pend { border-color: var(--blue); background: var(--alt); }
+.ask { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: middle; }
+.ask button { border: 1px solid var(--blue); background: var(--card); color: var(--blue); border-radius: 999px; padding: 3px 10px; font-size: 13px; cursor: pointer; }
+.ask button:first-child { background: var(--blue); color: #fff; }
+.where { margin-top: 12px; display: flex; gap: 10px; align-items: center; }
+select { font-size: 16px; height: 38px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }
+.where select { flex: 1; }
+.lnk { border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 13px; }
+#map { height: 240px; margin-top: 12px; border-radius: 12px; border: 1px solid var(--line); background: #F3EEDD; z-index: 0; }
+.leaflet-container { font-family: var(--f-body); }
+.leaflet-tile-pane { filter: grayscale(.75) brightness(1.04) contrast(.9); } /* 底圖淡一點，讓 tier 顏色的圖釘跳出來 */
+.leaflet-popup-content { margin: 10px 14px; font-size: 13px; line-height: 1.45; }
+.leaflet-popup-content b { font-size: 15px; display: block; }
+.leaflet-popup-content small { color: var(--muted); display: block; }
+.leaflet-popup-content button { margin-top: 6px; border: 0; background: none; color: var(--blue); cursor: pointer; padding: 0; font-size: 13px; }
+
+/* 列表 */
+.sortbar { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+.sortbar .cnt { flex: none; font-weight: 700; }
+.sortbar label { flex: none; font-size: 13px; color: var(--muted); margin-left: auto; }
+.sortbar select { max-width: 52%; }
+.dir { flex: none; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; color: var(--blue); }
+.key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; margin-top: 8px; color: var(--muted); }
+table { width: 100%; border-collapse: collapse; margin-top: 6px; table-layout: fixed; font-size: 14px; }
+col.c-b { width: 52px; } col.c-r { width: 46px; }
+thead th { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line2); padding: 0; }
+th button { width: 100%; border: 0; background: none; padding: 9px 0 6px; cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.2; }
+th button.must { color: var(--blue); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+th button.nice { color: var(--blue); }
+th button.on::after { content: " ▾"; } th button.on.up::after { content: " ▴"; }
+th.nm button { text-align: left; }
+td { border-bottom: 1px solid var(--line); padding: 9px 0; text-align: center; vertical-align: middle; }
+td.nm { text-align: left; padding-right: 6px; line-height: 1.3; }
+td.nm b { display: block; font-size: 15px; overflow-wrap: anywhere; }
+td.nm small { display: block; color: var(--muted); font-size: 12px; }
+tbody tr[data-id] { cursor: pointer; }
+tbody tr.sel td { background: var(--card); }
+.yes { color: var(--blue); } .no { color: var(--line2); }
+.r { display: inline-block; width: 40px; border-radius: 5px; font-size: 11px; font-weight: 700; line-height: 1.7; }
+.r.good { background: var(--blue-bg); color: var(--blue); } .r.okay { background: var(--amb-bg); color: var(--t2); } .r.sad { background: var(--gry-bg); color: var(--t3); }
+tr.x td { opacity: .5; }
+tr.div td { border-bottom: 0; padding: 16px 0 6px; text-align: left; }
+tr.div button { border: 0; background: none; color: var(--blue); font-size: 14px; cursor: pointer; }
+tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; font-size: 13px; color: var(--mid); }
+.det ul { list-style: none; margin: 4px 0; }
+.det li { color: var(--muted); }
+.det .acts { display: flex; gap: 16px; margin-top: 6px; }
+.det .acts button { border: 0; background: none; color: var(--blue); font-size: 14px; cursor: pointer; padding: 0; }
+.msg { padding: 24px 0; text-align: center; color: var(--muted); }
+.main { padding-top: 0; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+
+/* 新增／編輯表單 */
+.ov { position: fixed; inset: 0; z-index: 2000; background: rgba(26,42,60,.4); display: flex; align-items: flex-end; justify-content: center; }
+.fm { width: 100%; max-width: 560px; background: var(--bg); border-radius: 20px 20px 0 0; padding: 20px max(16px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px; max-height: 92vh; max-height: 92dvh; overflow: auto; }
+.fm h2 { font: 800 22px/1.3 var(--f-display); }
+.fm label { display: grid; gap: 4px; font-size: 14px; color: var(--mid); font-weight: 500; }
+.fm input { font-size: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.fm .hint { font-size: 12px; color: var(--muted); font-weight: 400; }
+.prow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; flex: none; background: var(--card); }
+.seg button { border: 0; background: none; padding: 4px 10px; font-size: 13px; cursor: pointer; color: var(--mid); min-height: 32px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--blue); color: #fff; }
+.locs { display: grid; gap: 4px; }
+.loc { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 6px 6px 12px; }
+.loc button { flex: none; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; width: 30px; height: 30px; }
+.err { font-size: 13px; color: var(--danger); }
+.fact { display: flex; gap: 8px; align-items: center; }
+.fact .del { margin-right: auto; border: 0; background: none; color: var(--danger); cursor: pointer; font-size: 14px; }
+.fact .btn { border-radius: 999px; padding: 7px 18px; cursor: pointer; border: 1px solid var(--line); background: var(--card); }
+.fact .sv { background: var(--blue); border-color: var(--blue); color: #fff; }
+.fact .sv:disabled { opacity: .6; cursor: default; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<header class="hdr"><div class="wrap">
+  <h1 class="hdr-title">Cafes</h1>
+  <button class="hbtn" id="addBtn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+</div></header>
+
+<main class="wrap main">
+  <section class="panel" id="panel">
+    <button class="ptog" id="ptog" type="button"><span class="sm" id="psum"></span><span class="ch"><span id="ptxt">Hide</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg></span></button>
+    <div class="pbody">
+      <div id="picker"></div>
+      <div class="where"><select id="area" aria-label="Area"></select><button class="lnk" id="clear" type="button">Reset</button></div>
+      <div id="map"></div>
+    </div>
+  </section>
+  <div class="sortbar"><span class="cnt" id="cnt"></span><label for="sort">Sort</label><select id="sort"></select><button class="dir" id="dir" type="button" aria-label="Reverse order">⇅</button></div>
+  <div class="key" id="key"></div>
+  <table>
+    <colgroup><col><col class="c-b"><col class="c-b"><col class="c-r"><col class="c-r"><col class="c-r"></colgroup>
+    <thead id="thead"></thead>
+    <tbody id="tbody"><tr><td colspan="6" class="msg">Loading…</td></tr></tbody>
+  </table>
+</main>
+<div id="sheet"></div>
+
+<script>
+'use strict';
+{
+// ── Supabase ───────────────────────────────────────────────────────────────
+const params = new URLSearchParams(location.search);
+const db = window.supabase.createClient(params.get('supabaseUrl'), params.get('supabaseKey'));
+
+// ── Constants ──────────────────────────────────────────────────────────────
+const COND = [
+  ['light',   'Natural lighting',  c => c.light],
+  ['outdoor', 'Outdoor seats',     c => c.outdoor],
+  ['seats',   'Comfortable seats', c => c.seats === 'good'],
+  ['food',    'Good food/drink',   c => c.food === 'good'],
+  ['hours',   'Good opening time', c => c.hours === 'good'],
+  ['indie',   'Independent',       c => c.kind === 'independent'],
+];
+const KEYS = COND.map(c => c[0]);
+const LBL = Object.fromEntries(COND.map(c => [c[0], c[1]]));
+const RV = { good: 2, okay: 1, sad: 0 };
+const SORTS = [['match','Best match'],['name','Name'],['area','Area'],['seats','Comfortable seats'],['food','Good food/drink'],['hours','Good opening time'],['light','Natural lighting'],['outdoor','Outdoor seats']];
+const COLS = [['name','Name'],['light','Light'],['outdoor','Outdoor'],['seats','Seats'],['food','Food'],['hours','Hours']];
+const TC = ['var(--t1)', 'var(--t2)', 'var(--t3)'];
+const TC_HEX = ['#185FA5', '#8A6200', '#68727D', '#B3BCC5'];
+const PREF_KEY = 'cafes_prefs_v1';
+const DEFAULT_C = { light: 'must', seats: 'nice', food: 'nice' };
+
+// ── State ──────────────────────────────────────────────────────────────────
+let cafes = [];
+const st = { c: { ...DEFAULT_C }, area: '', sort: 'match', rev: false, open: true, sel: null, showOut: false, pend: null };
+try { Object.assign(st, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ c: st.c, area: st.area, sort: st.sort, rev: st.rev, open: st.open })); } catch (e) {} };
+let E; // evaluation result
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const low = s => s[0].toLowerCase() + s.slice(1);
+const total = c => RV[c.seats] + RV[c.food] + RV[c.hours];
+const where = c => c.area || (c.locations.length > 1 ? `${c.locations.length} locations` : c.kind === 'chain' ? 'chain' : '');
+const areas = () => [...new Set(cafes.map(c => c.area).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const fromRow = r => ({ id: r.id, name: r.name, area: r.area, kind: r.kind, light: r.natural_lighting, outdoor: r.outdoor_seats, seats: r.comfortable_seats, food: r.food_drink, hours: r.opening_time, locations: Array.isArray(r.locations) ? r.locations : [], note: r.note || '' });
+const toRow = c => ({ name: c.name, area: c.area, kind: c.kind, natural_lighting: c.light, outdoor_seats: c.outdoor, comfortable_seats: c.seats, food_drink: c.food, opening_time: c.hours, locations: c.locations, note: c.note, updated_at: new Date().toISOString() });
+
+// ── Matching ───────────────────────────────────────────────────────────────
+function evaluate() {
+  const must = COND.filter(x => st.c[x[0]] === 'must'), nice = COND.filter(x => st.c[x[0]] === 'nice');
+  const ok = [], out = [];
+  for (const c of cafes) {
+    const failArea = st.area && c.area !== st.area, fail = must.filter(x => !x[2](c));
+    if (failArea || fail.length) { out.push({ c, tier: -1, met: 0, why: failArea ? ['area'] : fail.map(x => low(x[1])) }); continue; }
+    const met = nice.filter(x => x[2](c)).length;
+    ok.push({ c, met, tier: !nice.length || met === nice.length ? 0 : met ? 1 : 2 });
+  }
+  return { must, nice, ok, out, tierOf: new Map(ok.map(r => [r.c.id, r.tier])) };
+}
+const tierOf = id => E.tierOf.has(id) ? E.tierOf.get(id) : -1;
+const tierColor = t => t < 0 ? 'var(--t0)' : TC[t];
+const tierName = t => t < 0 ? 'Not a match' : E.nice.length ? `Tier ${t + 1}` : 'Match';
+function cmp(a, b) {
+  const s = st.sort, A = a.c, B = b.c; let d = 0;
+  if (s === 'match') d = a.tier - b.tier || b.met - a.met || total(B) - total(A);
+  else if (s === 'area') d = where(A).localeCompare(where(B));
+  else if (s === 'light' || s === 'outdoor') d = B[s] - A[s];
+  else if (s !== 'name') d = RV[B[s]] - RV[A[s]];
+  d = d || A.name.localeCompare(B.name);
+  return st.rev ? -d : d;
+}
+
+// ── Picker: Must have / Nice to have shelves ───────────────────────────────
+function renderPicker() {
+  const box = (v, t) => {
+    const ks = KEYS.filter(k => st.c[k] === v);
+    return `<div class="shelf"><h4>${t}</h4><div class="chips">${ks.map(k => `<button type="button" class="chip ${v}" data-a="set" data-k="${k}" data-v="" aria-label="Remove ${LBL[k]}">${LBL[k]}<span class="x">×</span></button>`).join('') || '<span class="empty">Empty</span>'}</div></div>`;
+  };
+  const pool = KEYS.filter(k => !st.c[k]);
+  $('picker').innerHTML = box('must', 'Must have') + box('nice', 'Nice to have') + (pool.length ? `<p class="cap">Don't care. Tap to add:</p><div class="chips">${pool.map(k => st.pend === k
+    ? `<span><button type="button" class="chip pend" data-a="pend" data-k="">${LBL[k]}</button><span class="ask"><button type="button" data-a="set" data-k="${k}" data-v="must">Must</button><button type="button" data-a="set" data-k="${k}" data-v="nice">Nice</button></span></span>`
+    : `<button type="button" class="chip" data-a="pend" data-k="${k}">${LBL[k]}</button>`).join('')}</div>` : '');
+  const mu = E.must.map(x => x[1]), ni = E.nice.map(x => x[1]);
+  $('psum').innerHTML = `<b>Must:</b> ${esc(mu.join(', ') || 'none')}<br><b>Nice:</b> ${esc(ni.join(', ') || 'none')}${st.area ? `<br><b>Area:</b> ${esc(st.area)}` : ''}`;
+  $('panel').classList.toggle('closed', !st.open);
+  $('ptxt').textContent = st.open ? 'Hide' : 'Show';
+  $('area').innerHTML = '<option value="">Any area</option>' + areas().map(a => `<option value="${esc(a)}"${a === st.area ? ' selected' : ''}>${esc(a)}</option>`).join('');
+}
+
+// ── Map (Leaflet) ──────────────────────────────────────────────────────────
+const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([38.9, -77.04], 12);
+L.control.zoom({ position: 'topright' }).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+}).addTo(map);
+const pins = L.layerGroup().addTo(map);
+let markers = []; // { id, i, m }
+let fitted = false;
+function popupHtml(c, loc) {
+  const t = tierOf(c.id);
+  return `<b style="color:${TC_HEX[t < 0 ? 3 : t]}">${esc(c.name)}</b><small>${esc(tierName(t))}${loc.address ? ' · ' + esc(loc.address) : ''}</small><button type="button" data-list="${c.id}">Show in list ↓</button>`;
+}
+function renderMap() {
+  pins.clearLayers(); markers = [];
+  // 不符合的先畫、tier 1 最後畫（在最上層），選取的店永遠在最上面
+  const layer = c => c.id === st.sel ? 9 : tierOf(c.id) < 0 ? 0 : 3 - tierOf(c.id);
+  const order = [...cafes].sort((a, b) => layer(a) - layer(b));
+  for (const c of order) {
+    const t = tierOf(c.id), sel = c.id === st.sel;
+    c.locations.forEach((loc, i) => {
+      if (typeof loc.lat !== 'number' || typeof loc.lng !== 'number') return;
+      const m = L.circleMarker([loc.lat, loc.lng], {
+        radius: (t < 0 ? 5 : [9, 8, 7][t]) + (sel ? 3 : 0),
+        color: sel ? '#1A2A3C' : '#fff', weight: sel ? 3 : 2,
+        fillColor: TC_HEX[t < 0 ? 3 : t], fillOpacity: t < 0 ? .7 : 1,
+      }).bindPopup(popupHtml(c, loc), { closeButton: false, autoPanPadding: [20, 20] });
+      m.on('click', () => { st.sel = c.id; renderTable(); restyle(); });
+      m.addTo(pins); markers.push({ id: c.id, i, m });
+    });
+  }
+  fitAll();
+}
+// 地圖收合時容器高度是 0，等展開後再對準所有圖釘
+function fitAll() {
+  if (fitted || !markers.length || !$('map').clientHeight) return;
+  map.invalidateSize();
+  map.fitBounds(L.featureGroup(markers.map(x => x.m)).getBounds(), { padding: [20, 20] });
+  fitted = true;
+}
+function restyle() {
+  for (const { id, m } of markers) {
+    const t = tierOf(id), sel = id === st.sel;
+    m.setStyle({ radius: (t < 0 ? 5 : [9, 8, 7][t]) + (sel ? 3 : 0), color: sel ? '#1A2A3C' : '#fff', weight: sel ? 3 : 2 });
+    if (sel) m.bringToFront();
+  }
+}
+function showOnMap(id) {
+  st.open = true; savePrefs(); renderPicker();
+  map.invalidateSize();
+  const ms = markers.filter(x => x.id === id);
+  $('panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!ms.length) return;
+  if (ms.length === 1) map.setView(ms[0].m.getLatLng(), Math.max(map.getZoom(), 14));
+  else map.fitBounds(L.featureGroup(ms.map(x => x.m)).getBounds(), { padding: [30, 30], maxZoom: 14 });
+  ms[0].m.openPopup();
+}
+$('map').addEventListener('click', e => {
+  const b = e.target.closest('[data-list]'); if (!b) return;
+  const id = +b.dataset.list; st.sel = id;
+  if (tierOf(id) < 0) st.showOut = true;
+  renderTable(); restyle();
+  document.querySelector(`tr[data-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+// ── Table ──────────────────────────────────────────────────────────────────
+function tr(r, x) {
+  const c = r.c, sel = st.sel === c.id, b = k => c[k] ? '<span class="yes">●</span>' : '<span class="no">–</span>';
+  const row = `<tr class="${sel ? 'sel' : ''}${x ? ' x' : ''}" data-id="${c.id}"><td class="nm"><b style="color:${tierColor(r.tier)}">${esc(c.name)}</b><small>${esc(where(c))}</small></td><td>${b('light')}</td><td>${b('outdoor')}</td>${['seats','food','hours'].map(k => `<td><span class="r ${c[k]}">${c[k]}</span></td>`).join('')}</tr>`;
+  if (!sel) return row;
+  const info = x ? `Missing ${esc(r.why.join(', '))}.` : E.nice.length ? `${tierName(r.tier)}, ${r.met} of ${E.nice.length} nice-to-haves.` : '';
+  const locs = c.locations.map(l => `<li>${esc(l.address || 'Pin on map')}</li>`).join('');
+  return row + `<tr class="det"><td colspan="6">${info} ${c.kind === 'chain' ? 'Chain' : 'Independent'}.${c.note ? `<br>${esc(c.note)}` : ''}${locs ? `<ul>${locs}</ul>` : '<br>No location yet.'}<div class="acts">${c.locations.length ? `<button type="button" data-a="map">Show on map ↑</button>` : ''}<button type="button" data-a="edit">Edit</button></div></td></tr>`;
+}
+function renderTable() {
+  $('sort').innerHTML = SORTS.map(([k, l]) => `<option value="${k}"${k === st.sort ? ' selected' : ''}>${l}</option>`).join('');
+  $('cnt').textContent = `${E.ok.length} fit`;
+  $('key').innerHTML = E.nice.length
+    ? `<span>Name colour:</span><b style="color:var(--t1)">Tier 1, all nice</b><b style="color:var(--t2)">Tier 2, some</b><b style="color:var(--t3)">Tier 3, must only</b>`
+    : '<span>Add a nice-to-have to split results into tiers.</span>';
+  $('thead').innerHTML = `<tr>${COLS.map(([k, l]) => `<th class="${k === 'name' ? 'nm' : ''}"><button type="button" data-s="${k}" class="${st.c[k] || ''} ${st.sort === k ? 'on' : ''}${st.rev ? ' up' : ''}">${l}</button></th>`).join('')}</tr>`;
+  const ok = [...E.ok].sort(cmp), out = [...E.out].sort(cmp);
+  $('tbody').innerHTML = (ok.length ? ok.map(r => tr(r, false)).join('') : '<tr><td colspan="6" class="msg">Nothing fits all the must-haves.</td></tr>')
+    + (out.length ? `<tr class="div"><td colspan="6"><button type="button" data-a="out">${st.showOut ? 'Hide' : 'Show'} ${out.length} not a match ${st.showOut ? '▴' : '▾'}</button></td></tr>` + (st.showOut ? out.map(r => tr(r, true)).join('') : '') : '');
+}
+function render() { E = evaluate(); renderPicker(); renderTable(); renderMap(); }
+
+// ── Locations: address / Google Maps link → coordinates ────────────────────
+function coordsFromUrl(u) {
+  const m = u.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || u.match(/[?&](?:q|query|ll|center|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i);
+  return m ? [+m[1], +m[2]] : null;
+}
+function placeFromUrl(u) {
+  const m = u.match(/\/maps\/place\/([^/@?]+)/) || u.match(/[?&](?:q|query)=([^&]+)/);
+  return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
+}
+async function geocode(text) {
+  const url = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q: text, format: 'jsonv2', limit: '1', viewbox: '-77.6,39.2,-76.7,38.6', bounded: '0' });
+  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  const [hit] = await res.json();
+  if (!hit) return null;
+  const p = hit.display_name.split(', ');
+  const city = p.find(x => ['Washington', 'Arlington', 'Alexandria', 'Bethesda', 'Silver Spring'].includes(x)) || '';
+  const address = /^\d/.test(p[1] || '') ? `${p[1]} ${p[2]}${city ? ', ' + city : ''}` : /^\d/.test(p[0]) ? `${p[0]} ${p[1]}${city ? ', ' + city : ''}` : text;
+  return { address, lat: +(+hit.lat).toFixed(6), lng: +(+hit.lon).toFixed(6) };
+}
+async function resolveLocation(input) {
+  input = input.trim();
+  if (!/^https?:\/\//i.test(input)) return geocode(input);
+  let url = input;
+  try { const { data } = await db.functions.invoke('fetch-url', { body: { url: input } }); if (data?.finalUrl) url = data.finalUrl; } catch (e) {}
+  const place = placeFromUrl(url) || placeFromUrl(input);
+  const c = coordsFromUrl(url) || coordsFromUrl(input);
+  if (c) return { address: place, lat: c[0], lng: c[1] };
+  return place ? geocode(place) : null;
+}
+
+// ── Add / edit form ────────────────────────────────────────────────────────
+let draft = null; // { id?, ...cafe }
+function openForm(c) {
+  draft = c ? JSON.parse(JSON.stringify(c)) : { name: '', area: '', kind: 'independent', light: false, outdoor: false, seats: 'okay', food: 'okay', hours: 'okay', locations: [], note: '' };
+  renderForm();
+  $('fName').focus();
+}
+function renderForm(err = '') {
+  if (!draft) { $('sheet').innerHTML = ''; return; }
+  const d = draft;
+  const seg = (k, opts) => `<span class="seg">${opts.map(([v, l]) => `<button type="button" data-k="${k}" data-v="${v}" class="${String(d[k]) === v ? 'on' : ''}">${l}</button>`).join('')}</span>`;
+  const yn = [['true','Yes'],['false','No']], r3 = [['good','good'],['okay','okay'],['sad','sad']];
+  $('sheet').innerHTML = `<div class="ov" id="ov"><form class="fm" id="fm" autocomplete="off">
+    <h2>${d.id ? 'Edit cafe' : 'Add a cafe'}</h2>
+    <label>Name<input id="fName" required value="${esc(d.name)}" placeholder="Compass Coffee"></label>
+    <label>Area<input id="fArea" list="areaList" value="${esc(d.area)}" placeholder="shaw"><span class="hint">Leave empty for chains with several locations</span></label>
+    <datalist id="areaList">${areas().map(a => `<option value="${esc(a)}">`).join('')}</datalist>
+    <div class="prow"><span>Type</span>${seg('kind', [['independent','Independent'],['chain','Chain']])}</div>
+    <div class="prow"><span>Natural lighting</span>${seg('light', yn)}</div>
+    <div class="prow"><span>Outdoor seats</span>${seg('outdoor', yn)}</div>
+    <div class="prow"><span>Comfortable seats</span>${seg('seats', r3)}</div>
+    <div class="prow"><span>Good food/drink</span>${seg('food', r3)}</div>
+    <div class="prow"><span>Good opening time</span>${seg('hours', r3)}</div>
+    <div class="locs">${d.locations.map((l, i) => `<div class="loc"><span>${esc(l.address || `${l.lat}, ${l.lng}`)}</span><button type="button" data-rm="${i}" aria-label="Remove location">×</button></div>`).join('')}</div>
+    <label>${d.locations.length ? 'Add another location' : 'Location'}<input id="fLoc" placeholder="Address or Google Maps link"><span class="hint">Used to put the pin on the map</span></label>
+    <label>Note<input id="fNote" value="${esc(d.note)}" placeholder="Optional"></label>
+    ${err ? `<p class="err">${esc(err)}</p>` : ''}
+    <div class="fact">${d.id ? '<button type="button" class="del" id="fDel">Delete</button>' : ''}<button type="button" class="btn" id="fCancel">Cancel</button><button class="btn sv" id="fSave">Save</button></div>
+  </form></div>`;
+}
+const keepInputs = () => { if (!draft) return; draft.name = $('fName').value; draft.area = $('fArea').value; draft.note = $('fNote').value; };
+$('sheet').addEventListener('click', async e => {
+  if (e.target.id === 'ov' || e.target.id === 'fCancel') { draft = null; renderForm(); return; }
+  const s = e.target.closest('.seg button');
+  if (s) { const v = s.dataset.v; draft[s.dataset.k] = v === 'true' ? true : v === 'false' ? false : v; s.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === s)); return; }
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { keepInputs(); const loc = $('fLoc').value; draft.locations.splice(+rm.dataset.rm, 1); renderForm(); $('fLoc').value = loc; return; }
+  if (e.target.id === 'fDel') {
+    if (!confirm(`Delete ${draft.name}?`)) return;
+    const { error } = await db.from('cafes').delete().eq('id', draft.id);
+    if (error) { renderForm('Could not delete. Check your connection and try again.'); return; }
+    cafes = cafes.filter(c => c.id !== draft.id); st.sel = null; draft = null; renderForm(); render();
+  }
+});
+$('sheet').addEventListener('submit', async e => {
+  e.preventDefault();
+  keepInputs();
+  const d = draft, locInput = $('fLoc').value.trim();
+  d.name = d.name.trim(); d.area = d.area.trim().toLowerCase(); d.note = d.note.trim();
+  const btn = $('fSave'); btn.disabled = true;
+  if (locInput) {
+    btn.textContent = 'Finding location…';
+    let loc = null;
+    try { loc = await resolveLocation(locInput); } catch (err) {}
+    if (!loc) { renderForm('Could not find that location. Try a full street address, or clear the field to save without it.'); $('fLoc').value = locInput; return; }
+    d.locations.push(loc);
+  }
+  btn.textContent = 'Saving…';
+  const q = d.id ? db.from('cafes').update(toRow(d)).eq('id', d.id).select().single() : db.from('cafes').insert(toRow(d)).select().single();
+  const { data, error } = await q;
+  if (error) { renderForm('Could not save. Check your connection and try again.'); $('fLoc').value = locInput; return; }
+  const saved = fromRow(data);
+  cafes = d.id ? cafes.map(c => c.id === saved.id ? saved : c) : [...cafes, saved];
+  st.sel = saved.id; if (tierOf(saved.id) < 0) st.showOut = true;
+  draft = null; renderForm(); render();
+  if (saved.locations.length) showOnMap(saved.id);
+});
+
+// ── Events ─────────────────────────────────────────────────────────────────
+$('addBtn').onclick = () => openForm(null);
+$('ptog').onclick = () => { st.open = !st.open; savePrefs(); renderPicker(); if (st.open) setTimeout(() => { map.invalidateSize(); fitAll(); }, 0); };
+$('picker').onclick = e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const k = b.dataset.k;
+  if (b.dataset.a === 'pend') { st.pend = k || null; renderPicker(); return; }
+  if (b.dataset.v) st.c[k] = b.dataset.v; else delete st.c[k];
+  st.pend = null; savePrefs(); render();
+};
+$('area').onchange = e => { st.area = e.target.value; savePrefs(); render(); };
+$('clear').onclick = () => { st.c = { ...DEFAULT_C }; st.area = ''; st.pend = null; savePrefs(); render(); };
+$('sort').onchange = e => { st.sort = e.target.value; st.rev = false; savePrefs(); renderTable(); };
+$('dir').onclick = () => { st.rev = !st.rev; savePrefs(); renderTable(); };
+$('thead').onclick = e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  const s = b.dataset.s; if (st.sort === s) st.rev = !st.rev; else { st.sort = s; st.rev = false; }
+  savePrefs(); renderTable();
+};
+$('tbody').onclick = e => {
+  const a = e.target.closest('[data-a]');
+  if (a?.dataset.a === 'out') { st.showOut = !st.showOut; renderTable(); return; }
+  if (a?.dataset.a === 'map') { showOnMap(st.sel); return; }
+  if (a?.dataset.a === 'edit') { openForm(cafes.find(c => c.id === st.sel)); return; }
+  const r = e.target.closest('tr[data-id]'); if (!r) return;
+  const id = +r.dataset.id; st.sel = st.sel === id ? null : id;
+  renderTable(); restyle();
+};
+
+// ── Load ───────────────────────────────────────────────────────────────────
+(async () => {
+  E = evaluate(); renderPicker();
+  const { data, error } = await db.from('cafes').select('*').order('name');
+  if (error) { $('tbody').innerHTML = '<tr><td colspan="6" class="msg">Could not load cafes. Check your connection and reload.</td></tr>'; return; }
+  cafes = data.map(fromRow);
+  if (st.area && !areas().includes(st.area)) st.area = '';
+  render();
+})();
+}
+</script>
+</body>
+</html>

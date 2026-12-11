@@ -37,7 +37,9 @@ Deno.serve(async (req) => {
       },
       redirect: 'follow',
     })
-    if (!response.ok) return Response.json({ ok: Boolean(title), title, description }, { headers: corsHeaders })
+    // finalUrl：轉址後的網址。Cafes 用它把 Google Maps 短網址換成含座標的完整網址
+    const finalUrl = response.url
+    if (!response.ok) return Response.json({ ok: Boolean(title), title, description, finalUrl }, { headers: corsHeaders })
 
     const html = await response.text()
     if (!title) {
@@ -47,7 +49,7 @@ Deno.serve(async (req) => {
     description = html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)/i)?.[1]
       || html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)/i)?.[1] || ''
 
-    return Response.json({ ok: true, title: decodeEntities(title.trim()), description: decodeEntities(description.trim()) }, { headers: corsHeaders })
+    return Response.json({ ok: true, title: decodeEntities(title.trim()), description: decodeEntities(description.trim()), finalUrl }, { headers: corsHeaders })
   } catch (error) {
     return Response.json({ ok: false, error: String(error) }, { status: 500, headers: corsHeaders })
   }

@@ -6,6 +6,7 @@
 - `/packing/`：家私集（行李清單與分類進度）
 - `/recipes/`：食譜收藏、搜尋與份量調整
 - `/beauty/`：美妝避雷針，查品牌的主權、動物實驗爭議與所屬集團
+- `/cafes/`：Cafes，用必要／次要條件找咖啡廳、看地圖、新增與編輯（英文介面）
 
 前端是可輸出為靜態檔案的 Next.js 網站，由 GitHub Pages 託管；資料庫與伺服器端抓取功能由 Supabase 提供。
 
@@ -17,6 +18,7 @@
 | newsfeed | `src/app/news/` | `public/tools/news/index.html` | `ebb` |
 | 家私集 | `src/app/packing/` | `public/tools/packing/index.html` | — |
 | 美妝避雷針 | `src/app/beauty/` | `public/tools/beauty/index.html` | — |
+| Cafes | `src/app/cafes/` | `public/tools/cafes/index.html` | `fetch-url`（解析 Google Maps 連結） |
 
 舊的獨立版本已移到上層的 `_archive/`，不再維護，請只修改這裡的檔案。
 
@@ -69,5 +71,6 @@ npx supabase functions deploy fetch-url --no-verify-jwt
 - 食譜：Supabase `recipes`、`app_settings`
 - 新聞狀態：Supabase `article_states`，localStorage 作為備援
 - 家私集：Supabase `packing_state`，localStorage 作為離線備援
+- Cafes：Supabase `cafes`（表格定義在 `supabase/migrations/`，用 `npx supabase db push` 推上去）；篩選條件與排序存在 localStorage
 
 目前沿用原工具「不登入、共同使用」的模式，所以知道網站網址的人可共用同一份資料。若網站要公開分享，下一步應加入 Supabase Auth，並將 RLS 政策改成依使用者隔離資料。

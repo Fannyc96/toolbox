@@ -77,3 +77,5 @@ alter table packing_state enable row level security;
 create policy "anyone can read packing state" on packing_state for select using (true);
 create policy "anyone can insert packing state" on packing_state for insert with check (true);
 create policy "anyone can update packing state" on packing_state for update using (true);
+
+-- Cafes：表格定義與初始資料在 supabase/migrations/20261211000000_cafes.sql（用 npx supabase db push 推上去）

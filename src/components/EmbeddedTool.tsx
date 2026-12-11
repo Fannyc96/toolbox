@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 
-export default function EmbeddedTool({ tool, title }: { tool: 'news' | 'packing' | 'beauty', title: string }) {
+export default function EmbeddedTool({ tool, title }: { tool: 'news' | 'packing' | 'beauty' | 'cafes', title: string }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ''
   const params = new URLSearchParams({
