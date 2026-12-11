@@ -240,10 +240,10 @@ function evaluate() {
   for (const c of cafes) {
     const failArea = st.area && c.area !== st.area, fail = must.filter(k => !C[k].test(c));
     if (failArea || fail.length) { out.push({ c, tier: -1, met: 0, why: failArea ? ['area'] : fail.map(k => low(C[k].label)) }); continue; }
-    // Tier 1：nice 全部符合（good／有）。Tier 3：任何一個 nice 是 sad。其餘（有 okay 或「沒有」，但沒有 sad）是 Tier 2
+    // Tier 1：nice 全部符合（good／有）。Tier 3：任何一個 nice 是 sad 或「沒有」。其餘（只差在 okay）是 Tier 2
     const met = nice.filter(k => C[k].test(c)).length;
     const okay = nice.filter(k => C[k].type === 'rate' && c[k] === 'okay').length;
-    const sad = nice.filter(k => C[k].type === 'rate' && c[k] === 'sad');
+    const sad = nice.filter(k => C[k].type === 'rate' ? c[k] === 'sad' : !C[k].test(c));
     ok.push({ c, met, okay, sad: sad.map(k => low(C[k].label)), tier: !nice.length || met === nice.length ? 0 : sad.length ? 2 : 1 });
   }
   return { must, nice, ok, out, tierOf: new Map(ok.map(r => [r.c.id, r.tier])) };
@@ -412,7 +412,7 @@ function tr(r, x, cols) {
   const c = r.c, sel = st.sel === c.id;
   const row = `<tr class="${sel ? 'sel' : ''}${x ? ' x' : ''}" data-id="${c.id}"><td class="nm"><b style="color:${tierColor(r.tier)}">${esc(c.name)}</b><small>${esc(where(c))}</small></td>${cols.map(k => cell(c, k)).join('')}</tr>`;
   if (!sel) return row;
-  const info = x ? `Missing: ${esc(r.why.join(', '))}.` : E.nice.length ? `${tierName(r.tier)}: meets ${r.met} of ${E.nice.length} nice-to-haves${r.sad.length ? `; ${esc(r.sad.join(', '))} is sad` : ''}.` : '';
+  const info = x ? `Missing: ${esc(r.why.join(', '))}.` : E.nice.length ? `${tierName(r.tier)}: meets ${r.met} of ${E.nice.length} nice-to-haves${r.sad.length ? `; missing or sad: ${esc(r.sad.join(', '))}` : ''}.` : '';
   const locs = c.locations.map(l => `<li>${esc(l.address || 'Map pin only')}</li>`).join('');
   return row + `<tr class="det"><td colspan="${cols.length + 1}">${info} ${c.kind === 'chain' ? 'Chain' : 'Independent'}.${c.note ? `<br>${esc(c.note)}` : ''}${locs ? `<ul>${locs}</ul>` : '<br>No location yet.'}<div class="acts">${c.locations.length ? `<button type="button" data-a="map">Show on map</button>` : ''}<button type="button" data-a="edit">Edit</button></div></td></tr>`;
 }
