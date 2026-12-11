@@ -51,8 +51,17 @@ button, input, select { font: inherit; color: inherit; }
 .pbody { padding: 14px 16px 16px; }
 .panel.closed .pbody { display: none; }
 .cap { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 32px; }
-.chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 12px 4px 10px; font-size: 14px; cursor: grab; line-height: 1.6; white-space: nowrap; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* 三個框各一行：標籤區左右滑動。標籤、選單、Reset 字級一樣（14px），高度一樣（34px） */
+.zone { display: flex; align-items: center; gap: 8px; border: 1px dashed var(--line2); border-radius: 12px; padding: 6px 0 6px 10px; margin-bottom: 8px; transition: background .12s, border-color .12s; }
+.zone h4 { flex: none; width: 50px; font-size: 12px; font-weight: 700; color: var(--mid); line-height: 1.25; }
+.zone.over { background: var(--blue-bg); border-color: var(--blue); border-style: solid; }
+.zone.none { background: #FCFAF3; }
+.chips { flex: 1; display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-right: 10px; min-height: 34px; align-items: center;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); }
+.chips::-webkit-scrollbar { display: none; }
+.chips .empty { font-size: 14px; color: var(--muted); white-space: nowrap; }
+/* 左右滑捲動標籤列；往上下方向拖才是拖曳 */
+.chip { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 34px; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 0 12px 0 10px; font-size: 14px; cursor: grab; white-space: nowrap; touch-action: pan-x; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .chip .ico { color: var(--blue); }
 .chip.must { background: var(--blue); border-color: var(--blue); color: #fff; }
 .chip.must .ico { color: #fff; }
@@ -60,18 +69,13 @@ button, input, select { font: inherit; color: inherit; }
 .chip.lift { opacity: .3; }
 .chip.ghost { position: fixed; z-index: 3000; pointer-events: none; box-shadow: 0 8px 20px rgba(26,42,60,.25); transform: scale(1.06); cursor: grabbing; }
 .chip.pend { border-color: var(--blue); background: var(--alt); }
-.zone { border: 1px dashed var(--line2); border-radius: 12px; padding: 8px 10px 10px; margin-bottom: 8px; transition: background .12s, border-color .12s; }
-.zone h4 { font-size: 12px; font-weight: 700; color: var(--mid); margin-bottom: 6px; }
-.zone.over { background: var(--blue-bg); border-color: var(--blue); border-style: solid; }
-.zone .empty { font-size: 13px; color: var(--muted); line-height: 32px; }
-.zone.none { background: #FCFAF3; }
-.ask { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: middle; }
-.ask button { border: 1px solid var(--blue); background: var(--card); color: var(--blue); border-radius: 999px; padding: 3px 10px; font-size: 13px; cursor: pointer; }
+.ask { flex: none; display: inline-flex; gap: 4px; }
+.ask button { height: 34px; border: 1px solid var(--blue); background: var(--card); color: var(--blue); border-radius: 999px; padding: 0 12px; font-size: 14px; cursor: pointer; }
 .ask button:first-child { background: var(--blue); color: #fff; }
 .where { margin-top: 4px; display: flex; gap: 10px; align-items: center; }
-select { font-size: 16px; height: 38px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }
+select { font-size: 14px; height: 34px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }
 .where select { flex: 1; }
-.lnk { border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 13px; }
+.lnk { border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 14px; }
 
 /* 地圖列：預設收合；展開後黏在畫面上方 */
 .mapbar { background: var(--bg); margin-top: 14px; }
@@ -90,10 +94,10 @@ select { font-size: 16px; height: 38px; background: var(--card); border: 1px sol
 
 /* 列表 */
 .sortbar { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-.sortbar .cnt { flex: none; font-weight: 700; }
-.sortbar label { flex: none; font-size: 13px; color: var(--muted); margin-left: auto; }
+.sortbar .cnt { flex: none; font-size: 14px; font-weight: 700; }
+.sortbar label { flex: none; font-size: 14px; color: var(--muted); margin-left: auto; }
 .sortbar select { max-width: 52%; }
-.dir { flex: none; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; color: var(--blue); }
+.dir { flex: none; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; color: var(--blue); }
 .key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; margin-top: 8px; color: var(--muted); }
 table { width: 100%; border-collapse: collapse; margin-top: 6px; table-layout: fixed; font-size: 14px; }
 col.c-b { width: 34px; } col.c-r { width: 44px; }
@@ -162,7 +166,6 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
   <section class="panel" id="panel">
     <button class="ptog" id="ptog" type="button"><span class="sm" id="psum"></span><span class="ch"><span id="ptxt">Hide</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg></span></button>
     <div class="pbody">
-      <p class="cap">Drag conditions between the boxes, or tap one to move it.</p>
       <div id="picker"></div>
       <div class="where"><select id="area" aria-label="Area"></select><button class="lnk" id="clear" type="button">Reset</button></div>
     </div>
@@ -193,11 +196,11 @@ const db = window.supabase.createClient(params.get('supabaseUrl'), params.get('s
 // ── Conditions ─────────────────────────────────────────────────────────────
 // [key, label, test, column type, icon paths]
 const COND = [
-  ['light',   'Natural lighting',  c => c.light,               'bool', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>'],
-  ['outdoor', 'Outdoor seats',     c => c.outdoor,             'bool', '<path d="M12 3 3 9h18Z"/><path d="M12 9v12"/><path d="M5 21v-5h4v5M19 21v-5h-4v5"/>'],
-  ['seats',   'Comfortable seats', c => c.seats === 'good',    'rate', '<path d="M6 11V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4"/><path d="M4 11a2 2 0 0 1 2 2v1h12v-1a2 2 0 1 1 2 2v3H4v-3a2 2 0 0 1 0-4Z"/><path d="M6 18v2M18 18v2"/>'],
-  ['food',    'Good food/drink',   c => c.food === 'good',     'rate', '<path d="M2.5 12.5h19l-2 6.5h-15Z"/><path d="M7.5 12.5 7 19M12 12.5V19M16.5 12.5l.5 6.5"/><path d="M3.5 12.5c.5-2.5 3-3.5 5-3 1-1.5 4-2 6-.5 2-.5 5 .5 6 3.5"/>'], // 鹹派
-  ['hours',   'Good opening time', c => c.hours === 'good',    'rate', '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>'], // 彎月
+  ['light',   'Natural light',     c => c.light,               'bool', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>'],
+  ['outdoor', 'Outdoor seating',   c => c.outdoor,             'bool', '<path d="M12 3 3 9h18Z"/><path d="M12 9v12"/><path d="M5 21v-5h4v5M19 21v-5h-4v5"/>'],
+  ['seats',   'Comfy seating',     c => c.seats === 'good',    'rate', '<path d="M6 11V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4"/><path d="M4 11a2 2 0 0 1 2 2v1h12v-1a2 2 0 1 1 2 2v3H4v-3a2 2 0 0 1 0-4Z"/><path d="M6 18v2M18 18v2"/>'],
+  ['food',    'Good food & drinks', c => c.food === 'good',     'rate', '<path d="M2.5 12.5h19l-2 6.5h-15Z"/><path d="M7.5 12.5 7 19M12 12.5V19M16.5 12.5l.5 6.5"/><path d="M3.5 12.5c.5-2.5 3-3.5 5-3 1-1.5 4-2 6-.5 2-.5 5 .5 6 3.5"/>'], // 鹹派
+  ['hours',   'Good hours',        c => c.hours === 'good',    'rate', '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>'], // 彎月
   ['indie',   'Independent',       c => c.kind === 'independent', 'bool', '<path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-4h4v4"/>'],
 ];
 const KEYS = COND.map(c => c[0]);
@@ -262,13 +265,13 @@ function cmp(a, b) {
 // ── Picker: drag chips between Must have / Nice to have / Don't care ───────
 function chip(k) {
   const r = role(k);
-  if (!r && st.pend === k) return `<span><button type="button" class="chip pend" data-k="${k}">${ico(k)}${C[k].label}</button><span class="ask"><button type="button" data-set="must" data-k="${k}">Must</button><button type="button" data-set="nice" data-k="${k}">Nice</button></span></span>`;
+  if (!r && st.pend === k) return `<span style="display:contents"><button type="button" class="chip pend" data-k="${k}">${ico(k)}${C[k].label}</button><span class="ask"><button type="button" data-set="must" data-k="${k}">Must</button><button type="button" data-set="nice" data-k="${k}">Nice</button></span></span>`;
   return `<button type="button" class="chip ${r}" data-k="${k}">${ico(k)}${C[k].label}</button>`;
 }
 function renderPicker() {
   $('picker').innerHTML = ZONES.map(([z, t]) => {
     const ks = inZone(z);
-    return `<div class="zone${z ? '' : ' none'}" data-zone="${z}"><h4>${t}</h4><div class="chips">${ks.map(chip).join('') || '<span class="empty">Drop here</span>'}</div></div>`;
+    return `<div class="zone${z ? '' : ' none'}" data-zone="${z}"><h4>${t}</h4><div class="chips">${ks.map(chip).join('') || '<span class="empty">Drag tags here</span>'}</div></div>`;
   }).join('');
   const lst = z => esc(inZone(z).map(k => C[k].label).join(', ') || 'none');
   $('psum').innerHTML = `<b>Must:</b> ${lst('must')}<br><b>Nice:</b> ${lst('nice')}${st.area ? `<br><b>Area:</b> ${esc(st.area)}` : ''}`;
@@ -292,7 +295,9 @@ $('picker').addEventListener('pointerdown', e => {
 window.addEventListener('pointermove', e => {
   if (!drag) return;
   if (!drag.on) {
-    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
+    if (Math.hypot(dx, dy) < 6) return;
+    if (e.pointerType === 'touch' && dx > dy) { drag = null; return; } // 手指左右滑 = 捲動標籤列
     drag.on = true;
     const r = drag.el.getBoundingClientRect();
     drag.dx = drag.x - r.left; drag.dy = drag.y - r.top;
@@ -409,23 +414,23 @@ function tr(r, x, cols) {
   const c = r.c, sel = st.sel === c.id;
   const row = `<tr class="${sel ? 'sel' : ''}${x ? ' x' : ''}" data-id="${c.id}"><td class="nm"><b style="color:${tierColor(r.tier)}">${esc(c.name)}</b><small>${esc(where(c))}</small></td>${cols.map(k => cell(c, k)).join('')}</tr>`;
   if (!sel) return row;
-  const info = x ? `Missing ${esc(r.why.join(', '))}.` : E.nice.length ? `${tierName(r.tier)}, ${r.met} of ${E.nice.length} nice-to-haves.` : '';
-  const locs = c.locations.map(l => `<li>${esc(l.address || 'Pin on map')}</li>`).join('');
+  const info = x ? `Missing: ${esc(r.why.join(', '))}.` : E.nice.length ? `${tierName(r.tier)}: meets ${r.met} of ${E.nice.length} nice-to-haves.` : '';
+  const locs = c.locations.map(l => `<li>${esc(l.address || 'Map pin only')}</li>`).join('');
   return row + `<tr class="det"><td colspan="${cols.length + 1}">${info} ${c.kind === 'chain' ? 'Chain' : 'Independent'}.${c.note ? `<br>${esc(c.note)}` : ''}${locs ? `<ul>${locs}</ul>` : '<br>No location yet.'}<div class="acts">${c.locations.length ? `<button type="button" data-a="map">Show on map</button>` : ''}<button type="button" data-a="edit">Edit</button></div></td></tr>`;
 }
 function renderTable() {
   const cols = colOrder();
   $('sort').innerHTML = SORTS.map(([k, l]) => `<option value="${k}"${k === st.sort ? ' selected' : ''}>${l}</option>`).join('');
-  $('cnt').textContent = `${E.ok.length} fit`;
+  $('cnt').textContent = `${E.ok.length} ${E.ok.length === 1 ? 'match' : 'matches'}`;
   $('key').innerHTML = E.nice.length
-    ? `<span>Name colour:</span><b style="color:var(--t1)">Tier 1, all nice</b><b style="color:var(--t2)">Tier 2, some</b><b style="color:var(--t3)">Tier 3, must only</b>`
-    : '<span>Add a nice-to-have to split results into tiers.</span>';
+    ? `<span>Name color:</span><b style="color:var(--t1)">Tier 1: all nice-to-haves</b><b style="color:var(--t2)">Tier 2: some</b><b style="color:var(--t3)">Tier 3: must-haves only</b>`
+    : '<span>Add a nice-to-have to sort results into tiers.</span>';
   $('cols').innerHTML = '<col>' + cols.map(k => `<col class="${C[k].type === 'bool' ? 'c-b' : 'c-r'}">`).join('');
   const arr = k => st.sort === k ? (st.rev ? '▴' : '▾') : '';
   $('thead').innerHTML = `<tr><th class="nm"><button type="button" data-s="name">Name<span class="arr">${arr('name')}</span></button></th>${cols.map(k => `<th><button type="button" data-s="${k}" title="${C[k].label}" aria-label="Sort by ${C[k].label}"><span class="hi ${role(k)}">${ico(k)}</span><span class="arr">${arr(k)}</span></button></th>`).join('')}</tr>`;
   const ok = [...E.ok].sort(cmp), out = [...E.out].sort(cmp), span = cols.length + 1;
-  $('tbody').innerHTML = (ok.length ? ok.map(r => tr(r, false, cols)).join('') : `<tr><td colspan="${span}" class="msg">Nothing fits all the must-haves.</td></tr>`)
-    + (out.length ? `<tr class="div"><td colspan="${span}"><button type="button" data-a="out">${st.showOut ? 'Hide' : 'Show'} ${out.length} not a match ${st.showOut ? '▴' : '▾'}</button></td></tr>` + (st.showOut ? out.map(r => tr(r, true, cols)).join('') : '') : '');
+  $('tbody').innerHTML = (ok.length ? ok.map(r => tr(r, false, cols)).join('') : `<tr><td colspan="${span}" class="msg">No cafes meet all your must-haves.</td></tr>`)
+    + (out.length ? `<tr class="div"><td colspan="${span}"><button type="button" data-a="out">${st.showOut ? 'Hide' : 'Show'} ${out.length} ${out.length === 1 ? 'non-match' : 'non-matches'} ${st.showOut ? '▴' : '▾'}</button></td></tr>` + (st.showOut ? out.map(r => tr(r, true, cols)).join('') : '') : '');
 }
 function render() { E = evaluate(); renderPicker(); renderTable(); renderMap(); }
 
@@ -475,12 +480,12 @@ function renderForm(err = '') {
   $('sheet').innerHTML = `<div class="ov" id="ov"><form class="fm" id="fm" autocomplete="off">
     <h2>${d.id ? 'Edit cafe' : 'Add a cafe'}</h2>
     <label>Name<input id="fName" required value="${esc(d.name)}" placeholder="Compass Coffee"></label>
-    <label>Area<input id="fArea" list="areaList" value="${esc(d.area)}" placeholder="shaw"><span class="hint">Leave empty for chains with several locations</span></label>
+    <label>Area<input id="fArea" list="areaList" value="${esc(d.area)}" placeholder="shaw"><span class="hint">Leave blank for chains with several locations</span></label>
     <datalist id="areaList">${areas().map(a => `<option value="${esc(a)}">`).join('')}</datalist>
     <div class="prow"><span>${ico('indie')}Type</span>${seg('kind', [['independent','Independent'],['chain','Chain']])}</div>
     ${row('light', 'light', yn)}${row('outdoor', 'outdoor', yn)}${row('seats', 'seats', r3)}${row('food', 'food', r3)}${row('hours', 'hours', r3)}
     <div class="locs">${d.locations.map((l, i) => `<div class="loc"><span>${esc(l.address || `${l.lat}, ${l.lng}`)}</span><button type="button" data-rm="${i}" aria-label="Remove location">×</button></div>`).join('')}</div>
-    <label>${d.locations.length ? 'Add another location' : 'Location'}<input id="fLoc" placeholder="Address or Google Maps link"><span class="hint">Used to put the pin on the map</span></label>
+    <label>${d.locations.length ? 'Add another location' : 'Location'}<input id="fLoc" placeholder="Address or Google Maps link"><span class="hint">Used to place the pin on the map</span></label>
     <label>Note<input id="fNote" value="${esc(d.note)}" placeholder="Optional"></label>
     ${err ? `<p class="err">${esc(err)}</p>` : ''}
     <div class="fact">${d.id ? '<button type="button" class="del" id="fDel">Delete</button>' : ''}<button type="button" class="btn" id="fCancel">Cancel</button><button class="btn sv" id="fSave">Save</button></div>
@@ -496,7 +501,7 @@ $('sheet').addEventListener('click', async e => {
   if (e.target.id === 'fDel') {
     if (!confirm(`Delete ${draft.name}?`)) return;
     const { error } = await db.from('cafes').delete().eq('id', draft.id);
-    if (error) { renderForm('Could not delete. Check your connection and try again.'); return; }
+    if (error) { renderForm("Couldn't delete. Check your connection and try again."); return; }
     cafes = cafes.filter(c => c.id !== draft.id); st.sel = null; draft = null; renderForm(); render();
   }
 });
@@ -510,13 +515,13 @@ $('sheet').addEventListener('submit', async e => {
     btn.textContent = 'Finding location…';
     let loc = null;
     try { loc = await resolveLocation(locInput); } catch (err) {}
-    if (!loc) { renderForm('Could not find that location. Try a full street address, or clear the field to save without it.'); $('fLoc').value = locInput; return; }
+    if (!loc) { renderForm("Couldn't find that location. Try a full street address, or clear the field to save without one."); $('fLoc').value = locInput; return; }
     d.locations.push(loc);
   }
   btn.textContent = 'Saving…';
   const q = d.id ? db.from('cafes').update(toRow(d)).eq('id', d.id).select().single() : db.from('cafes').insert(toRow(d)).select().single();
   const { data, error } = await q;
-  if (error) { renderForm('Could not save. Check your connection and try again.'); $('fLoc').value = locInput; return; }
+  if (error) { renderForm("Couldn't save. Check your connection and try again."); $('fLoc').value = locInput; return; }
   const saved = fromRow(data);
   cafes = d.id ? cafes.map(c => c.id === saved.id ? saved : c) : [...cafes, saved];
   st.sel = saved.id; draft = null; renderForm(); render();
@@ -529,7 +534,7 @@ $('addBtn').onclick = () => openForm(null);
 $('ptog').onclick = () => { st.open = !st.open; savePrefs(); renderPicker(); };
 $('mtog').onclick = () => setMapOpen(!st.mapOpen);
 $('area').onchange = e => { st.area = e.target.value; savePrefs(); render(); };
-$('clear').onclick = () => { st.c = { ...DEFAULT_C }; st.ord = [...KEYS]; st.area = ''; st.pend = null; savePrefs(); render(); };
+$('clear').onclick = () => { st.c = {}; st.ord = [...KEYS]; st.area = ''; st.pend = null; savePrefs(); render(); };
 $('sort').onchange = e => { st.sort = e.target.value; st.rev = false; savePrefs(); renderTable(); };
 $('dir').onclick = () => { st.rev = !st.rev; savePrefs(); renderTable(); };
 $('thead').onclick = e => {
@@ -551,7 +556,7 @@ $('tbody').onclick = e => {
 (async () => {
   E = evaluate(); renderPicker(); setMapOpen(st.mapOpen);
   const { data, error } = await db.from('cafes').select('*').order('name');
-  if (error) { $('tbody').innerHTML = '<tr><td colspan="7" class="msg">Could not load cafes. Check your connection and reload.</td></tr>'; return; }
+  if (error) { $('tbody').innerHTML = `<tr><td colspan="7" class="msg">Couldn't load cafes. Check your connection and reload.</td></tr>`; return; }
   cafes = data.map(fromRow);
   if (st.area && !areas().includes(st.area)) st.area = '';
   render();
