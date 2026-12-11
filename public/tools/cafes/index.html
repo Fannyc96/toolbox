@@ -88,13 +88,13 @@ select { font-size: 14px; height: 34px; background: var(--card); border: 1px sol
 .leaflet-popup-content button { margin-top: 6px; border: 0; background: none; color: var(--blue); cursor: pointer; padding: 0; font-size: 13px; }
 
 /* 列表 */
-.sortbar { margin-top: 12px; display: flex; justify-content: flex-end; }
+.sortbar { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; } /* 左：tier 顏色說明；右：排序 */
 /* 排序：只顯示文字，點下去跳出原生選單（透明的 select 蓋在文字上） */
 .sortbtn { position: relative; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
 .sortbtn b { color: var(--blue); font-weight: 500; }
 .sortbtn svg { color: var(--blue); }
 .sortbtn select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; }
-.key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; margin-top: 8px; color: var(--muted); }
+.key { display: flex; gap: 10px; font-size: 14px; white-space: nowrap; }
 table { width: 100%; border-collapse: collapse; margin-top: 6px; table-layout: fixed; font-size: 14px; }
 col.c-b { width: 34px; } col.c-r { width: 44px; }
 thead th { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--stick)); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line2); padding: 0; }
@@ -172,8 +172,7 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
     <div id="map" hidden></div>
   </section>
 
-  <div class="sortbar"><label class="sortbtn">Sort: <b id="sortLbl"></b><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg><select id="sort" aria-label="Sort"></select></label></div>
-  <div class="key" id="key"></div>
+  <div class="sortbar"><div class="key" id="key"></div><label class="sortbtn">Sort: <b id="sortLbl"></b><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg><select id="sort" aria-label="Sort"></select></label></div>
   <table>
     <colgroup id="cols"></colgroup>
     <thead id="thead"></thead>
@@ -422,8 +421,8 @@ function renderTable() {
   $('sort').innerHTML = SORTS.map(([k, l]) => `<option value="${k}"${k === st.sort ? ' selected' : ''}>${l}</option>`).join('');
   $('sortLbl').textContent = SORTS.find(x => x[0] === st.sort)?.[1] || 'Best match';
   $('key').innerHTML = E.nice.length
-    ? `<span>Name color:</span><b style="color:var(--t1)">Tier 1: all nice-to-haves</b><b style="color:var(--t2)">Tier 2: some, none sad</b><b style="color:var(--t3)">Tier 3: a nice-to-have is sad</b>`
-    : '<span>Add a nice-to-have to sort results into tiers.</span>';
+    ? `<b style="color:var(--t1)">All fit</b><b style="color:var(--t2)">Close</b><b style="color:var(--t3)">Some sad</b>`
+    : '';
   $('cols').innerHTML = '<col>' + cols.map(k => `<col class="${C[k].type === 'bool' ? 'c-b' : 'c-r'}">`).join('');
   const arr = k => st.sort === k ? '▾' : '';
   $('thead').innerHTML = `<tr><th class="nm"><button type="button" data-s="name">Name<span class="arr">${arr('name')}</span></button></th>${cols.map(k => `<th><button type="button" data-s="${k}" title="${C[k].label}" aria-label="Sort by ${C[k].label}"><span class="hi ${role(k)}">${ico(k)}</span><span class="arr">${arr(k)}</span></button></th>`).join('')}</tr>`;
