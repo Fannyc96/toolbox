@@ -60,7 +60,7 @@ button, input, select { font: inherit; color: inherit; }
 .chips::-webkit-scrollbar { display: none; }
 .chips .empty { font-size: 14px; color: var(--muted); white-space: nowrap; }
 /* 左右滑捲動標籤列；往上下方向拖才是拖曳 */
-.chip { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 34px; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 0 12px 0 10px; font-size: 14px; cursor: grab; white-space: nowrap; touch-action: pan-x; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.chip { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 34px; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 0 12px 0 10px; font-size: 14px; cursor: grab; white-space: nowrap; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .chip .ico { color: var(--blue); }
 .chip.must { background: var(--blue); border-color: var(--blue); color: #fff; }
 .chip.must .ico { color: #fff; }
@@ -71,7 +71,7 @@ button, input, select { font: inherit; color: inherit; }
 .ask { flex: none; display: inline-flex; gap: 4px; }
 .ask button { height: 34px; border: 1px solid var(--blue); background: var(--card); color: var(--blue); border-radius: 999px; padding: 0 12px; font-size: 14px; cursor: pointer; }
 .ask button:first-child { background: var(--blue); color: #fff; }
-.where { margin-top: 4px; display: flex; gap: 10px; align-items: center; }
+.where { margin-top: 4px; display: flex; gap: 10px; align-items: center; justify-content: space-between; } /* 區域選單靠左、Reset 靠右 */
 select { font-size: 14px; height: 34px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }
 .where select { flex: none; width: auto; max-width: 60%; }
 .lnk { border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 14px; }
@@ -92,7 +92,7 @@ select { font-size: 14px; height: 34px; background: var(--card); border: 1px sol
 .leaflet-popup-content button { margin-top: 6px; border: 0; background: none; color: var(--blue); cursor: pointer; padding: 0; font-size: 13px; }
 
 /* 列表 */
-.sortbar { margin-top: 12px; }
+.sortbar { margin-top: 12px; display: flex; justify-content: flex-start; text-align: left; }
 /* 排序：只顯示文字，點下去跳出原生選單（透明的 select 蓋在文字上） */
 .sortbtn { position: relative; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
 .sortbtn b { color: var(--blue); font-weight: 500; }
@@ -286,24 +286,34 @@ function moveTo(k, zone, before) {
   if (i < 0) st.ord.push(k); else st.ord.splice(i, 0, k);
   st.pend = null; savePrefs(); render();
 }
-// 拖曳：用 pointer events，手機和電腦都能用
-let drag = null, skipClick = false;
+// 拖曳：滑鼠按住直接拖；手指要長按約 0.3 秒才開始拖（不然就是一般的捲動）。
+// iPhone Safari 不支援 touch-action: pan-x，所以拖曳開始後用 touchmove 的 preventDefault 擋住頁面捲動。
+let drag = null, skipClick = false, holdTimer = 0;
+function startDrag() {
+  const d = drag; d.on = true;
+  const r = d.el.getBoundingClientRect();
+  d.dx = d.x - r.left; d.dy = d.y - r.top;
+  d.ghost = d.el.cloneNode(true); d.ghost.classList.add('ghost');
+  d.ghost.style.left = r.left + 'px'; d.ghost.style.top = r.top + 'px';
+  document.body.appendChild(d.ghost);
+  d.el.classList.add('lift');
+  if (d.touch) navigator.vibrate?.(10);
+}
 $('picker').addEventListener('pointerdown', e => {
   const el = e.target.closest('.chip[data-k]'); if (!el || e.button > 0) return;
-  drag = { k: el.dataset.k, el, x: e.clientX, y: e.clientY, on: false, ghost: null, zone: null, before: null };
+  drag = { k: el.dataset.k, el, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', on: false, ghost: null, zone: null, before: null };
+  clearTimeout(holdTimer);
+  if (drag.touch) holdTimer = setTimeout(() => { if (drag && !drag.on) startDrag(); }, 300);
 });
+$('picker').addEventListener('contextmenu', e => { if (e.target.closest('.chip')) e.preventDefault(); });
+document.addEventListener('touchmove', e => { if (drag?.on) e.preventDefault(); }, { passive: false });
 window.addEventListener('pointermove', e => {
   if (!drag) return;
   if (!drag.on) {
-    const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
-    if (Math.hypot(dx, dy) < 6) return;
-    if (e.pointerType === 'touch' && dx > dy) { drag = null; return; } // 手指左右滑 = 捲動標籤列
-    drag.on = true;
-    const r = drag.el.getBoundingClientRect();
-    drag.dx = drag.x - r.left; drag.dy = drag.y - r.top;
-    drag.ghost = drag.el.cloneNode(true); drag.ghost.classList.add('ghost');
-    document.body.appendChild(drag.ghost);
-    drag.el.classList.add('lift');
+    const dist = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+    if (drag.touch) { if (dist > 8) { clearTimeout(holdTimer); drag = null; } return; } // 還沒長按就移動 = 捲動
+    if (dist < 6) return;
+    startDrag();
   }
   e.preventDefault();
   drag.ghost.style.left = (e.clientX - drag.dx) + 'px';
@@ -321,10 +331,11 @@ window.addEventListener('pointermove', e => {
   }
 });
 function endDrag(apply) {
+  clearTimeout(holdTimer);
   if (!drag) return;
   const d = drag; drag = null;
   if (!d.on) return;
-  skipClick = true; setTimeout(() => { skipClick = false; }, 0);
+  skipClick = true; setTimeout(() => { skipClick = false; }, 50);
   d.ghost.remove(); d.el.classList.remove('lift');
   document.querySelectorAll('.zone.over').forEach(z => z.classList.remove('over'));
   if (apply && d.zone) moveTo(d.k, d.zone.dataset.zone, d.before);
