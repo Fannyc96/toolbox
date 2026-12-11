@@ -74,13 +74,15 @@ select { font-size: 14px; height: 34px; background: var(--card); border: 1px sol
 .lnk { border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 14px; }
 
 /* 地圖列：預設收合；展開後黏在畫面上方 */
-.mapbar { background: var(--bg); margin-top: 14px; }
-.mapbar.open { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-bottom: 6px; }
-.mtog { display: flex; align-items: center; gap: 8px; width: 100%; border: 1px solid var(--line); background: transparent; border-radius: 12px; padding: 8px 14px; cursor: pointer; font-size: 14px; font-weight: 500; text-align: left; min-height: 42px; }
-.mtog > .ico { color: var(--blue); }
-.mtog .lbl { flex: 1; }
-.mapbar.open .mtog { border-radius: 12px 12px 0 0; border-bottom: 0; }
-#map { height: 210px; border: 1px solid var(--line); border-radius: 0 0 12px 12px; background: #F3EEDD; z-index: 0; }
+/* 地圖：Sort 那一行的 Map 按鍵打開；打開後在表格上方、黏在畫面頂端 */
+.mapbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); padding: 8px 0 6px; }
+.mapwrap { position: relative; }
+#map { height: 210px; border: 1px solid var(--line); border-radius: 12px; background: #F3EEDD; z-index: 0; }
+.mclose { position: absolute; top: 8px; left: 8px; z-index: 500; width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(0,0,0,.2); background: #fff; color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; }
+.leaflet-control-attribution { font-size: 9px; opacity: .55; background: transparent !important; } /* © OpenStreetMap：留著（授權要求），但小又淡 */
+.tools { display: flex; align-items: center; gap: 16px; }
+.mapbtn { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--blue); font-size: 14px; font-weight: 500; cursor: pointer; padding: 0; }
+.mapbtn.on { background: var(--blue-bg); border-radius: 999px; padding: 2px 10px; margin: -2px 0; }
 .leaflet-container { font-family: var(--f-body); }
 .leaflet-tile-pane { filter: grayscale(.75) brightness(1.04) contrast(.9); } /* 底圖淡一點，讓 tier 顏色的圖釘跳出來 */
 .leaflet-popup-content { margin: 10px 14px; font-size: 13px; line-height: 1.45; }
@@ -168,12 +170,8 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
     </div>
   </section>
 
-  <section class="mapbar closed" id="mapbar">
-    <button class="mtog" id="mtog" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span class="lbl">Map</span><span class="ch"><span id="mtxt">Show</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg></span></button>
-    <div id="map" hidden></div>
-  </section>
-
-  <div class="sortbar"><div class="key" id="key"></div><label class="sortbtn"><b>Sort</b><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg><select id="sort" aria-label="Sort"></select></label></div>
+  <div class="sortbar"><div class="key" id="key"></div><div class="tools"><button class="mapbtn" id="mtog" type="button" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>Map</button><label class="sortbtn"><b>Sort</b><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg><select id="sort" aria-label="Sort"></select></label></div></div>
+  <section class="mapbar" id="mapbar" hidden><div class="mapwrap"><div id="map"></div><button class="mclose" id="mclose" type="button" aria-label="Close map">×</button></div></section>
   <table>
     <colgroup id="cols"></colgroup>
     <thead id="thead"></thead>
@@ -345,6 +343,7 @@ window.addEventListener('pointercancel', () => endDrag(false));
 
 // ── Map (Leaflet) ──────────────────────────────────────────────────────────
 const map = L.map('map', { zoomControl: false }).setView([38.9, -77.04], 12);
+map.attributionControl.setPrefix(false); // 拿掉「Leaflet」字樣
 L.control.zoom({ position: 'topright' }).addTo(map);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
@@ -384,8 +383,8 @@ function fitAll() {
 }
 function setMapOpen(open) {
   st.mapOpen = open; savePrefs();
-  $('mapbar').classList.toggle('open', open); $('mapbar').classList.toggle('closed', !open);
-  $('map').hidden = !open; $('mtxt').textContent = open ? 'Hide' : 'Show';
+  $('mapbar').hidden = !open;
+  $('mtog').classList.toggle('on', open); $('mtog').setAttribute('aria-pressed', open);
   if (open) { map.invalidateSize(); fitAll(); }
 }
 function showOnMap(id) {
@@ -533,6 +532,7 @@ $('sheet').addEventListener('submit', async e => {
 $('addBtn').onclick = () => openForm(null);
 $('ptog').onclick = () => { st.open = !st.open; savePrefs(); renderPicker(); };
 $('mtog').onclick = () => setMapOpen(!st.mapOpen);
+$('mclose').onclick = () => setMapOpen(false);
 $('area').onchange = e => { st.area = e.target.value; savePrefs(); render(); };
 $('clear').onclick = () => { st.c = {}; st.ord = [...KEYS]; st.area = ''; savePrefs(); render(); };
 $('sort').onchange = e => { st.sort = e.target.value; savePrefs(); renderTable(); };
