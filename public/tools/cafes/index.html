@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 /* 版面與 toolbox 其他工具一致：奶油底、白卡片、藍色重點。
-   上半部：可收合的條件卡片（Must have / Nice to have 兩個框 + 區域 + 地圖）
-   下半部：像試算表的列表，可排序；店名顏色代表 tier（藍 / 琥珀 / 灰，沿用家私集的三種狀態色） */
+   由上而下：條件卡片（拖曳到 Must have / Nice to have / Don't care）→ 地圖列（預設收合，展開後黏在畫面上方）→ 可排序的列表。
+   列表欄位順序跟著條件：must > nice > don't care；欄位標題用條件的圖示。店名顏色代表 tier（藍 / 琥珀 / 灰）。 */
 :root {
   --bg: #FFFBEF; --card: #FFFFFF; --alt: #FFF5D6;
   --blue: #185FA5; --blue-bg: #E4EFFF; --line: #C8DCEF; --line2: #A8C4E0;
@@ -20,6 +20,7 @@
   --amb-bg: #FFF5CC; --gry-bg: #F0F2F4; --danger: #B83232;
   --f-display: "Noto Serif TC", "Songti TC", serif;
   --f-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --stick: 0px; /* 地圖列的高度，讓表頭黏在它下面 */
   color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
@@ -28,6 +29,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 button, input, select { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 .wrap { max-width: 880px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.ico { width: 16px; height: 16px; flex: none; vertical-align: -3px; }
 
 /* Header（與家私集相同） */
 .hdr { padding-top: max(32px, env(safe-area-inset-top)); padding-bottom: 16px; }
@@ -43,29 +45,42 @@ button, input, select { font: inherit; color: inherit; }
 .panel:not(.closed) .ptog { border-bottom: 1px solid var(--line); }
 .ptog .sm { flex: 1; font-size: 14px; line-height: 1.45; color: var(--mid); }
 .ptog .sm b { color: var(--ink); }
-.ptog .ch { flex: none; font-size: 13px; color: var(--blue); font-weight: 500; display: flex; align-items: center; gap: 4px; }
-.ptog .ch svg { transition: transform .2s; }
-.panel.closed .ch svg { transform: rotate(180deg); }
+.ch { flex: none; font-size: 13px; color: var(--blue); font-weight: 500; display: flex; align-items: center; gap: 4px; }
+.ch svg { transition: transform .2s; }
+.closed .ch svg { transform: rotate(180deg); }
 .pbody { padding: 14px 16px 16px; }
 .panel.closed .pbody { display: none; }
-.cap { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 12px; font-size: 14px; cursor: pointer; line-height: 1.6; white-space: nowrap; }
+.cap { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 32px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 12px 4px 10px; font-size: 14px; cursor: grab; line-height: 1.6; white-space: nowrap; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.chip .ico { color: var(--blue); }
 .chip.must { background: var(--blue); border-color: var(--blue); color: #fff; }
+.chip.must .ico { color: #fff; }
 .chip.nice { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
-.chip .x { margin-left: 6px; opacity: .7; }
-.shelf { border: 1px dashed var(--line2); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; min-height: 48px; }
-.shelf h4 { font-size: 12px; font-weight: 700; color: var(--mid); margin-bottom: 6px; }
-.shelf .empty { font-size: 13px; color: var(--muted); }
+.chip.lift { opacity: .3; }
+.chip.ghost { position: fixed; z-index: 3000; pointer-events: none; box-shadow: 0 8px 20px rgba(26,42,60,.25); transform: scale(1.06); cursor: grabbing; }
 .chip.pend { border-color: var(--blue); background: var(--alt); }
+.zone { border: 1px dashed var(--line2); border-radius: 12px; padding: 8px 10px 10px; margin-bottom: 8px; transition: background .12s, border-color .12s; }
+.zone h4 { font-size: 12px; font-weight: 700; color: var(--mid); margin-bottom: 6px; }
+.zone.over { background: var(--blue-bg); border-color: var(--blue); border-style: solid; }
+.zone .empty { font-size: 13px; color: var(--muted); line-height: 32px; }
+.zone.none { background: #FCFAF3; }
 .ask { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: middle; }
 .ask button { border: 1px solid var(--blue); background: var(--card); color: var(--blue); border-radius: 999px; padding: 3px 10px; font-size: 13px; cursor: pointer; }
 .ask button:first-child { background: var(--blue); color: #fff; }
-.where { margin-top: 12px; display: flex; gap: 10px; align-items: center; }
+.where { margin-top: 4px; display: flex; gap: 10px; align-items: center; }
 select { font-size: 16px; height: 38px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }
 .where select { flex: 1; }
 .lnk { border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 13px; }
-#map { height: 240px; margin-top: 12px; border-radius: 12px; border: 1px solid var(--line); background: #F3EEDD; z-index: 0; }
+
+/* 地圖列：預設收合；展開後黏在畫面上方 */
+.mapbar { background: var(--bg); margin-top: 14px; }
+.mapbar.open { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; padding-bottom: 6px; }
+.mtog { display: flex; align-items: center; gap: 8px; width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 8px 14px; cursor: pointer; font-size: 14px; font-weight: 500; text-align: left; min-height: 42px; }
+.mtog > .ico { color: var(--blue); }
+.mtog .lbl { flex: 1; }
+.mapbar.open .mtog { border-radius: 12px 12px 0 0; border-bottom: 0; }
+#map { height: 210px; border: 1px solid var(--line); border-radius: 0 0 12px 12px; background: #F3EEDD; z-index: 0; }
 .leaflet-container { font-family: var(--f-body); }
 .leaflet-tile-pane { filter: grayscale(.75) brightness(1.04) contrast(.9); } /* 底圖淡一點，讓 tier 顏色的圖釘跳出來 */
 .leaflet-popup-content { margin: 10px 14px; font-size: 13px; line-height: 1.45; }
@@ -74,20 +89,21 @@ select { font-size: 16px; height: 38px; background: var(--card); border: 1px sol
 .leaflet-popup-content button { margin-top: 6px; border: 0; background: none; color: var(--blue); cursor: pointer; padding: 0; font-size: 13px; }
 
 /* 列表 */
-.sortbar { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+.sortbar { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .sortbar .cnt { flex: none; font-weight: 700; }
 .sortbar label { flex: none; font-size: 13px; color: var(--muted); margin-left: auto; }
 .sortbar select { max-width: 52%; }
 .dir { flex: none; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; color: var(--blue); }
 .key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; margin-top: 8px; color: var(--muted); }
 table { width: 100%; border-collapse: collapse; margin-top: 6px; table-layout: fixed; font-size: 14px; }
-col.c-b { width: 52px; } col.c-r { width: 46px; }
-thead th { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line2); padding: 0; }
-th button { width: 100%; border: 0; background: none; padding: 9px 0 6px; cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.2; }
-th button.must { color: var(--blue); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-th button.nice { color: var(--blue); }
-th button.on::after { content: " ▾"; } th button.on.up::after { content: " ▴"; }
-th.nm button { text-align: left; }
+col.c-b { width: 34px; } col.c-r { width: 44px; }
+thead th { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--stick)); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line2); padding: 0; }
+th button { width: 100%; border: 0; background: none; padding: 6px 0 4px; cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.2; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+th.nm button { align-items: flex-start; justify-content: flex-end; min-height: 38px; }
+th .hi { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+th .hi.must { background: var(--blue); color: #fff; }
+th .hi.nice { background: var(--blue-bg); color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); }
+th .arr { font-size: 9px; line-height: 1; color: var(--blue); height: 9px; }
 td { border-bottom: 1px solid var(--line); padding: 9px 0; text-align: center; vertical-align: middle; }
 td.nm { text-align: left; padding-right: 6px; line-height: 1.3; }
 td.nm b { display: block; font-size: 15px; overflow-wrap: anywhere; }
@@ -95,7 +111,7 @@ td.nm small { display: block; color: var(--muted); font-size: 12px; }
 tbody tr[data-id] { cursor: pointer; }
 tbody tr.sel td { background: var(--card); }
 .yes { color: var(--blue); } .no { color: var(--line2); }
-.r { display: inline-block; width: 40px; border-radius: 5px; font-size: 11px; font-weight: 700; line-height: 1.7; }
+.r { display: inline-block; width: 38px; border-radius: 5px; font-size: 11px; font-weight: 700; line-height: 1.7; }
 .r.good { background: var(--blue-bg); color: var(--blue); } .r.okay { background: var(--amb-bg); color: var(--t2); } .r.sad { background: var(--gry-bg); color: var(--t3); }
 tr.x td { opacity: .5; }
 tr.div td { border-bottom: 0; padding: 16px 0 6px; text-align: left; }
@@ -106,7 +122,7 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
 .det .acts { display: flex; gap: 16px; margin-top: 6px; }
 .det .acts button { border: 0; background: none; color: var(--blue); font-size: 14px; cursor: pointer; padding: 0; }
 .msg { padding: 24px 0; text-align: center; color: var(--muted); }
-.main { padding-top: 0; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+.main { padding-bottom: max(28px, env(safe-area-inset-bottom)); }
 
 /* 新增／編輯表單 */
 .ov { position: fixed; inset: 0; z-index: 2000; background: rgba(26,42,60,.4); display: flex; align-items: flex-end; justify-content: center; }
@@ -116,6 +132,8 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
 .fm input { font-size: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .fm .hint { font-size: 12px; color: var(--muted); font-weight: 400; }
 .prow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.prow > span { display: inline-flex; align-items: center; gap: 6px; }
+.prow > span .ico { color: var(--blue); }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; flex: none; background: var(--card); }
 .seg button { border: 0; background: none; padding: 4px 10px; font-size: 13px; cursor: pointer; color: var(--mid); min-height: 32px; }
 .seg button + button { border-left: 1px solid var(--line); }
@@ -144,17 +162,23 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
   <section class="panel" id="panel">
     <button class="ptog" id="ptog" type="button"><span class="sm" id="psum"></span><span class="ch"><span id="ptxt">Hide</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg></span></button>
     <div class="pbody">
+      <p class="cap">Drag conditions between the boxes, or tap one to move it.</p>
       <div id="picker"></div>
       <div class="where"><select id="area" aria-label="Area"></select><button class="lnk" id="clear" type="button">Reset</button></div>
-      <div id="map"></div>
     </div>
   </section>
+
+  <section class="mapbar closed" id="mapbar">
+    <button class="mtog" id="mtog" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span class="lbl">Map</span><span class="ch"><span id="mtxt">Show</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg></span></button>
+    <div id="map" hidden></div>
+  </section>
+
   <div class="sortbar"><span class="cnt" id="cnt"></span><label for="sort">Sort</label><select id="sort"></select><button class="dir" id="dir" type="button" aria-label="Reverse order">⇅</button></div>
   <div class="key" id="key"></div>
   <table>
-    <colgroup><col><col class="c-b"><col class="c-b"><col class="c-r"><col class="c-r"><col class="c-r"></colgroup>
+    <colgroup id="cols"></colgroup>
     <thead id="thead"></thead>
-    <tbody id="tbody"><tr><td colspan="6" class="msg">Loading…</td></tr></tbody>
+    <tbody id="tbody"><tr><td colspan="7" class="msg">Loading…</td></tr></tbody>
   </table>
 </main>
 <div id="sheet"></div>
@@ -166,30 +190,36 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
 const params = new URLSearchParams(location.search);
 const db = window.supabase.createClient(params.get('supabaseUrl'), params.get('supabaseKey'));
 
-// ── Constants ──────────────────────────────────────────────────────────────
+// ── Conditions ─────────────────────────────────────────────────────────────
+// [key, label, test, column type, icon paths]
 const COND = [
-  ['light',   'Natural lighting',  c => c.light],
-  ['outdoor', 'Outdoor seats',     c => c.outdoor],
-  ['seats',   'Comfortable seats', c => c.seats === 'good'],
-  ['food',    'Good food/drink',   c => c.food === 'good'],
-  ['hours',   'Good opening time', c => c.hours === 'good'],
-  ['indie',   'Independent',       c => c.kind === 'independent'],
+  ['light',   'Natural lighting',  c => c.light,               'bool', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>'],
+  ['outdoor', 'Outdoor seats',     c => c.outdoor,             'bool', '<path d="M12 3 3 9h18Z"/><path d="M12 9v12"/><path d="M5 21v-5h4v5M19 21v-5h-4v5"/>'],
+  ['seats',   'Comfortable seats', c => c.seats === 'good',    'rate', '<path d="M6 11V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4"/><path d="M4 11a2 2 0 0 1 2 2v1h12v-1a2 2 0 1 1 2 2v3H4v-3a2 2 0 0 1 0-4Z"/><path d="M6 18v2M18 18v2"/>'],
+  ['food',    'Good food/drink',   c => c.food === 'good',     'rate', '<path d="M4 3v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3"/><path d="M6 12v9"/><path d="M17 21V3c-2 0-4 2.5-4 7v3h4"/>'],
+  ['hours',   'Good opening time', c => c.hours === 'good',    'rate', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+  ['indie',   'Independent',       c => c.kind === 'independent', 'bool', '<path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-4h4v4"/>'],
 ];
 const KEYS = COND.map(c => c[0]);
-const LBL = Object.fromEntries(COND.map(c => [c[0], c[1]]));
+const C = Object.fromEntries(COND.map(([k, label, test, type, icon]) => [k, { label, test, type, icon }]));
+const ico = (k, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${C[k].icon}</svg>`;
+const val = (c, k) => k === 'indie' ? c.kind === 'independent' : c[k];
+
 const RV = { good: 2, okay: 1, sad: 0 };
-const SORTS = [['match','Best match'],['name','Name'],['area','Area'],['seats','Comfortable seats'],['food','Good food/drink'],['hours','Good opening time'],['light','Natural lighting'],['outdoor','Outdoor seats']];
-const COLS = [['name','Name'],['light','Light'],['outdoor','Outdoor'],['seats','Seats'],['food','Food'],['hours','Hours']];
+const SORTS = [['match','Best match'],['name','Name'],['area','Area'],...COND.map(c => [c[0], c[1]])];
 const TC = ['var(--t1)', 'var(--t2)', 'var(--t3)'];
 const TC_HEX = ['#185FA5', '#8A6200', '#68727D', '#B3BCC5'];
 const PREF_KEY = 'cafes_prefs_v1';
 const DEFAULT_C = { light: 'must', seats: 'nice', food: 'nice' };
+const ZONES = [['must', 'Must have'], ['nice', 'Nice to have'], ['', "Don't care"]];
 
 // ── State ──────────────────────────────────────────────────────────────────
 let cafes = [];
-const st = { c: { ...DEFAULT_C }, area: '', sort: 'match', rev: false, open: true, sel: null, showOut: false, pend: null };
+// ord：條件的先後順序（拖曳時可以排），決定框內順序和表格欄位順序
+const st = { c: { ...DEFAULT_C }, ord: [...KEYS], area: '', sort: 'match', rev: false, open: true, mapOpen: false, sel: null, showOut: false, pend: null };
 try { Object.assign(st, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch (e) {}
-const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ c: st.c, area: st.area, sort: st.sort, rev: st.rev, open: st.open })); } catch (e) {} };
+st.ord = [...st.ord.filter(k => KEYS.includes(k)), ...KEYS.filter(k => !st.ord.includes(k))];
+const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ c: st.c, ord: st.ord, area: st.area, sort: st.sort, rev: st.rev, open: st.open, mapOpen: st.mapOpen })); } catch (e) {} };
 let E; // evaluation result
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -199,17 +229,20 @@ const low = s => s[0].toLowerCase() + s.slice(1);
 const total = c => RV[c.seats] + RV[c.food] + RV[c.hours];
 const where = c => c.area || (c.locations.length > 1 ? `${c.locations.length} locations` : c.kind === 'chain' ? 'chain' : '');
 const areas = () => [...new Set(cafes.map(c => c.area).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const role = k => st.c[k] || '';
+const inZone = z => st.ord.filter(k => role(k) === z);
+const colOrder = () => [...inZone('must'), ...inZone('nice'), ...inZone('')];
 const fromRow = r => ({ id: r.id, name: r.name, area: r.area, kind: r.kind, light: r.natural_lighting, outdoor: r.outdoor_seats, seats: r.comfortable_seats, food: r.food_drink, hours: r.opening_time, locations: Array.isArray(r.locations) ? r.locations : [], note: r.note || '' });
 const toRow = c => ({ name: c.name, area: c.area, kind: c.kind, natural_lighting: c.light, outdoor_seats: c.outdoor, comfortable_seats: c.seats, food_drink: c.food, opening_time: c.hours, locations: c.locations, note: c.note, updated_at: new Date().toISOString() });
 
 // ── Matching ───────────────────────────────────────────────────────────────
 function evaluate() {
-  const must = COND.filter(x => st.c[x[0]] === 'must'), nice = COND.filter(x => st.c[x[0]] === 'nice');
+  const must = inZone('must'), nice = inZone('nice');
   const ok = [], out = [];
   for (const c of cafes) {
-    const failArea = st.area && c.area !== st.area, fail = must.filter(x => !x[2](c));
-    if (failArea || fail.length) { out.push({ c, tier: -1, met: 0, why: failArea ? ['area'] : fail.map(x => low(x[1])) }); continue; }
-    const met = nice.filter(x => x[2](c)).length;
+    const failArea = st.area && c.area !== st.area, fail = must.filter(k => !C[k].test(c));
+    if (failArea || fail.length) { out.push({ c, tier: -1, met: 0, why: failArea ? ['area'] : fail.map(k => low(C[k].label)) }); continue; }
+    const met = nice.filter(k => C[k].test(c)).length;
     ok.push({ c, met, tier: !nice.length || met === nice.length ? 0 : met ? 1 : 2 });
   }
   return { must, nice, ok, out, tierOf: new Map(ok.map(r => [r.c.id, r.tier])) };
@@ -221,39 +254,100 @@ function cmp(a, b) {
   const s = st.sort, A = a.c, B = b.c; let d = 0;
   if (s === 'match') d = a.tier - b.tier || b.met - a.met || total(B) - total(A);
   else if (s === 'area') d = where(A).localeCompare(where(B));
-  else if (s === 'light' || s === 'outdoor') d = B[s] - A[s];
-  else if (s !== 'name') d = RV[B[s]] - RV[A[s]];
+  else if (s !== 'name') d = C[s].type === 'bool' ? val(B, s) - val(A, s) : RV[B[s]] - RV[A[s]];
   d = d || A.name.localeCompare(B.name);
   return st.rev ? -d : d;
 }
 
-// ── Picker: Must have / Nice to have shelves ───────────────────────────────
+// ── Picker: drag chips between Must have / Nice to have / Don't care ───────
+function chip(k) {
+  const r = role(k);
+  if (!r && st.pend === k) return `<span><button type="button" class="chip pend" data-k="${k}">${ico(k)}${C[k].label}</button><span class="ask"><button type="button" data-set="must" data-k="${k}">Must</button><button type="button" data-set="nice" data-k="${k}">Nice</button></span></span>`;
+  return `<button type="button" class="chip ${r}" data-k="${k}">${ico(k)}${C[k].label}</button>`;
+}
 function renderPicker() {
-  const box = (v, t) => {
-    const ks = KEYS.filter(k => st.c[k] === v);
-    return `<div class="shelf"><h4>${t}</h4><div class="chips">${ks.map(k => `<button type="button" class="chip ${v}" data-a="set" data-k="${k}" data-v="" aria-label="Remove ${LBL[k]}">${LBL[k]}<span class="x">×</span></button>`).join('') || '<span class="empty">Empty</span>'}</div></div>`;
-  };
-  const pool = KEYS.filter(k => !st.c[k]);
-  $('picker').innerHTML = box('must', 'Must have') + box('nice', 'Nice to have') + (pool.length ? `<p class="cap">Don't care. Tap to add:</p><div class="chips">${pool.map(k => st.pend === k
-    ? `<span><button type="button" class="chip pend" data-a="pend" data-k="">${LBL[k]}</button><span class="ask"><button type="button" data-a="set" data-k="${k}" data-v="must">Must</button><button type="button" data-a="set" data-k="${k}" data-v="nice">Nice</button></span></span>`
-    : `<button type="button" class="chip" data-a="pend" data-k="${k}">${LBL[k]}</button>`).join('')}</div>` : '');
-  const mu = E.must.map(x => x[1]), ni = E.nice.map(x => x[1]);
-  $('psum').innerHTML = `<b>Must:</b> ${esc(mu.join(', ') || 'none')}<br><b>Nice:</b> ${esc(ni.join(', ') || 'none')}${st.area ? `<br><b>Area:</b> ${esc(st.area)}` : ''}`;
+  $('picker').innerHTML = ZONES.map(([z, t]) => {
+    const ks = inZone(z);
+    return `<div class="zone${z ? '' : ' none'}" data-zone="${z}"><h4>${t}</h4><div class="chips">${ks.map(chip).join('') || '<span class="empty">Drop here</span>'}</div></div>`;
+  }).join('');
+  const lst = z => esc(inZone(z).map(k => C[k].label).join(', ') || 'none');
+  $('psum').innerHTML = `<b>Must:</b> ${lst('must')}<br><b>Nice:</b> ${lst('nice')}${st.area ? `<br><b>Area:</b> ${esc(st.area)}` : ''}`;
   $('panel').classList.toggle('closed', !st.open);
   $('ptxt').textContent = st.open ? 'Hide' : 'Show';
   $('area').innerHTML = '<option value="">Any area</option>' + areas().map(a => `<option value="${esc(a)}"${a === st.area ? ' selected' : ''}>${esc(a)}</option>`).join('');
 }
+function moveTo(k, zone, before) {
+  if (zone) st.c[k] = zone; else delete st.c[k];
+  st.ord = st.ord.filter(x => x !== k);
+  const i = before ? st.ord.indexOf(before) : -1;
+  if (i < 0) st.ord.push(k); else st.ord.splice(i, 0, k);
+  st.pend = null; savePrefs(); render();
+}
+// 拖曳：用 pointer events，手機和電腦都能用
+let drag = null, skipClick = false;
+$('picker').addEventListener('pointerdown', e => {
+  const el = e.target.closest('.chip[data-k]'); if (!el || e.button > 0) return;
+  drag = { k: el.dataset.k, el, x: e.clientX, y: e.clientY, on: false, ghost: null, zone: null, before: null };
+});
+window.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.on) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    drag.on = true;
+    const r = drag.el.getBoundingClientRect();
+    drag.dx = drag.x - r.left; drag.dy = drag.y - r.top;
+    drag.ghost = drag.el.cloneNode(true); drag.ghost.classList.add('ghost');
+    document.body.appendChild(drag.ghost);
+    drag.el.classList.add('lift');
+  }
+  e.preventDefault();
+  drag.ghost.style.left = (e.clientX - drag.dx) + 'px';
+  drag.ghost.style.top = (e.clientY - drag.dy) + 'px';
+  const zone = document.elementFromPoint(e.clientX, e.clientY)?.closest('.zone');
+  document.querySelectorAll('.zone.over').forEach(z => z !== zone && z.classList.remove('over'));
+  drag.zone = zone; drag.before = null;
+  if (!zone) return;
+  zone.classList.add('over');
+  // 放在指到的那個標籤前面；沒指到就放到最後
+  for (const c of zone.querySelectorAll('.chip[data-k]')) {
+    if (c === drag.el) continue;
+    const r = c.getBoundingClientRect();
+    if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) { drag.before = c.dataset.k; break; }
+  }
+});
+function endDrag(apply) {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.on) return;
+  skipClick = true; setTimeout(() => { skipClick = false; }, 0);
+  d.ghost.remove(); d.el.classList.remove('lift');
+  document.querySelectorAll('.zone.over').forEach(z => z.classList.remove('over'));
+  if (apply && d.zone) moveTo(d.k, d.zone.dataset.zone, d.before);
+}
+window.addEventListener('pointerup', () => endDrag(true));
+window.addEventListener('pointercancel', () => endDrag(false));
+// 點一下：Must/Nice 的標籤 → 移回 Don't care；Don't care 的標籤 → 問要放哪一框
+$('picker').addEventListener('click', e => {
+  if (skipClick) return;
+  const s = e.target.closest('[data-set]');
+  if (s) { moveTo(s.dataset.k, s.dataset.set, null); return; }
+  const b = e.target.closest('.chip[data-k]'); if (!b) return;
+  const k = b.dataset.k;
+  if (role(k)) moveTo(k, '', null);
+  else { st.pend = st.pend === k ? null : k; renderPicker(); }
+});
 
 // ── Map (Leaflet) ──────────────────────────────────────────────────────────
-const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([38.9, -77.04], 12);
+const map = L.map('map', { zoomControl: false }).setView([38.9, -77.04], 12);
 L.control.zoom({ position: 'topright' }).addTo(map);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
 }).addTo(map);
 const pins = L.layerGroup().addTo(map);
-let markers = []; // { id, i, m }
+let markers = []; // { id, m }
 let fitted = false;
+const pinStyle = (t, sel) => ({ radius: (t < 0 ? 5 : [9, 8, 7][t]) + (sel ? 3 : 0), color: sel ? '#1A2A3C' : '#fff', weight: sel ? 3 : 2, fillColor: TC_HEX[t < 0 ? 3 : t], fillOpacity: t < 0 ? .7 : 1 });
 function popupHtml(c, loc) {
   const t = tierOf(c.id);
   return `<b style="color:${TC_HEX[t < 0 ? 3 : t]}">${esc(c.name)}</b><small>${esc(tierName(t))}${loc.address ? ' · ' + esc(loc.address) : ''}</small><button type="button" data-list="${c.id}">Show in list ↓</button>`;
@@ -262,41 +356,35 @@ function renderMap() {
   pins.clearLayers(); markers = [];
   // 不符合的先畫、tier 1 最後畫（在最上層），選取的店永遠在最上面
   const layer = c => c.id === st.sel ? 9 : tierOf(c.id) < 0 ? 0 : 3 - tierOf(c.id);
-  const order = [...cafes].sort((a, b) => layer(a) - layer(b));
-  for (const c of order) {
-    const t = tierOf(c.id), sel = c.id === st.sel;
-    c.locations.forEach((loc, i) => {
+  for (const c of [...cafes].sort((a, b) => layer(a) - layer(b))) {
+    c.locations.forEach(loc => {
       if (typeof loc.lat !== 'number' || typeof loc.lng !== 'number') return;
-      const m = L.circleMarker([loc.lat, loc.lng], {
-        radius: (t < 0 ? 5 : [9, 8, 7][t]) + (sel ? 3 : 0),
-        color: sel ? '#1A2A3C' : '#fff', weight: sel ? 3 : 2,
-        fillColor: TC_HEX[t < 0 ? 3 : t], fillOpacity: t < 0 ? .7 : 1,
-      }).bindPopup(popupHtml(c, loc), { closeButton: false, autoPanPadding: [20, 20] });
+      const m = L.circleMarker([loc.lat, loc.lng], pinStyle(tierOf(c.id), c.id === st.sel)).bindPopup(popupHtml(c, loc), { closeButton: false, autoPanPadding: [20, 20] });
       m.on('click', () => { st.sel = c.id; renderTable(); restyle(); });
-      m.addTo(pins); markers.push({ id: c.id, i, m });
+      m.addTo(pins); markers.push({ id: c.id, m });
     });
   }
   fitAll();
 }
-// 地圖收合時容器高度是 0，等展開後再對準所有圖釘
+function restyle() {
+  for (const { id, m } of markers) { m.setStyle(pinStyle(tierOf(id), id === st.sel)); if (id === st.sel) m.bringToFront(); }
+}
+// 地圖收合時容器沒有大小，等展開後再對準所有圖釘
 function fitAll() {
-  if (fitted || !markers.length || !$('map').clientHeight) return;
+  if (fitted || !markers.length || !st.mapOpen) return;
   map.invalidateSize();
   map.fitBounds(L.featureGroup(markers.map(x => x.m)).getBounds(), { padding: [20, 20] });
   fitted = true;
 }
-function restyle() {
-  for (const { id, m } of markers) {
-    const t = tierOf(id), sel = id === st.sel;
-    m.setStyle({ radius: (t < 0 ? 5 : [9, 8, 7][t]) + (sel ? 3 : 0), color: sel ? '#1A2A3C' : '#fff', weight: sel ? 3 : 2 });
-    if (sel) m.bringToFront();
-  }
+function setMapOpen(open) {
+  st.mapOpen = open; savePrefs();
+  $('mapbar').classList.toggle('open', open); $('mapbar').classList.toggle('closed', !open);
+  $('map').hidden = !open; $('mtxt').textContent = open ? 'Hide' : 'Show';
+  if (open) { map.invalidateSize(); fitAll(); }
 }
 function showOnMap(id) {
-  st.open = true; savePrefs(); renderPicker();
-  map.invalidateSize();
+  setMapOpen(true);
   const ms = markers.filter(x => x.id === id);
-  $('panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (!ms.length) return;
   if (ms.length === 1) map.setView(ms[0].m.getLatLng(), Math.max(map.getZoom(), 14));
   else map.fitBounds(L.featureGroup(ms.map(x => x.m)).getBounds(), { padding: [30, 30], maxZoom: 14 });
@@ -307,28 +395,37 @@ $('map').addEventListener('click', e => {
   const id = +b.dataset.list; st.sel = id;
   if (tierOf(id) < 0) st.showOut = true;
   renderTable(); restyle();
-  document.querySelector(`tr[data-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.querySelector(`tr[data-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'end' });
 });
+// 表頭黏在地圖列下面
+new ResizeObserver(() => document.documentElement.style.setProperty('--stick', st.mapOpen ? $('mapbar').offsetHeight + 'px' : '0px')).observe($('mapbar'));
 
 // ── Table ──────────────────────────────────────────────────────────────────
-function tr(r, x) {
-  const c = r.c, sel = st.sel === c.id, b = k => c[k] ? '<span class="yes">●</span>' : '<span class="no">–</span>';
-  const row = `<tr class="${sel ? 'sel' : ''}${x ? ' x' : ''}" data-id="${c.id}"><td class="nm"><b style="color:${tierColor(r.tier)}">${esc(c.name)}</b><small>${esc(where(c))}</small></td><td>${b('light')}</td><td>${b('outdoor')}</td>${['seats','food','hours'].map(k => `<td><span class="r ${c[k]}">${c[k]}</span></td>`).join('')}</tr>`;
+function cell(c, k) {
+  if (C[k].type === 'bool') return `<td>${val(c, k) ? '<span class="yes">●</span>' : '<span class="no">–</span>'}</td>`;
+  return `<td><span class="r ${c[k]}">${c[k]}</span></td>`;
+}
+function tr(r, x, cols) {
+  const c = r.c, sel = st.sel === c.id;
+  const row = `<tr class="${sel ? 'sel' : ''}${x ? ' x' : ''}" data-id="${c.id}"><td class="nm"><b style="color:${tierColor(r.tier)}">${esc(c.name)}</b><small>${esc(where(c))}</small></td>${cols.map(k => cell(c, k)).join('')}</tr>`;
   if (!sel) return row;
   const info = x ? `Missing ${esc(r.why.join(', '))}.` : E.nice.length ? `${tierName(r.tier)}, ${r.met} of ${E.nice.length} nice-to-haves.` : '';
   const locs = c.locations.map(l => `<li>${esc(l.address || 'Pin on map')}</li>`).join('');
-  return row + `<tr class="det"><td colspan="6">${info} ${c.kind === 'chain' ? 'Chain' : 'Independent'}.${c.note ? `<br>${esc(c.note)}` : ''}${locs ? `<ul>${locs}</ul>` : '<br>No location yet.'}<div class="acts">${c.locations.length ? `<button type="button" data-a="map">Show on map ↑</button>` : ''}<button type="button" data-a="edit">Edit</button></div></td></tr>`;
+  return row + `<tr class="det"><td colspan="${cols.length + 1}">${info} ${c.kind === 'chain' ? 'Chain' : 'Independent'}.${c.note ? `<br>${esc(c.note)}` : ''}${locs ? `<ul>${locs}</ul>` : '<br>No location yet.'}<div class="acts">${c.locations.length ? `<button type="button" data-a="map">Show on map</button>` : ''}<button type="button" data-a="edit">Edit</button></div></td></tr>`;
 }
 function renderTable() {
+  const cols = colOrder();
   $('sort').innerHTML = SORTS.map(([k, l]) => `<option value="${k}"${k === st.sort ? ' selected' : ''}>${l}</option>`).join('');
   $('cnt').textContent = `${E.ok.length} fit`;
   $('key').innerHTML = E.nice.length
     ? `<span>Name colour:</span><b style="color:var(--t1)">Tier 1, all nice</b><b style="color:var(--t2)">Tier 2, some</b><b style="color:var(--t3)">Tier 3, must only</b>`
     : '<span>Add a nice-to-have to split results into tiers.</span>';
-  $('thead').innerHTML = `<tr>${COLS.map(([k, l]) => `<th class="${k === 'name' ? 'nm' : ''}"><button type="button" data-s="${k}" class="${st.c[k] || ''} ${st.sort === k ? 'on' : ''}${st.rev ? ' up' : ''}">${l}</button></th>`).join('')}</tr>`;
-  const ok = [...E.ok].sort(cmp), out = [...E.out].sort(cmp);
-  $('tbody').innerHTML = (ok.length ? ok.map(r => tr(r, false)).join('') : '<tr><td colspan="6" class="msg">Nothing fits all the must-haves.</td></tr>')
-    + (out.length ? `<tr class="div"><td colspan="6"><button type="button" data-a="out">${st.showOut ? 'Hide' : 'Show'} ${out.length} not a match ${st.showOut ? '▴' : '▾'}</button></td></tr>` + (st.showOut ? out.map(r => tr(r, true)).join('') : '') : '');
+  $('cols').innerHTML = '<col>' + cols.map(k => `<col class="${C[k].type === 'bool' ? 'c-b' : 'c-r'}">`).join('');
+  const arr = k => st.sort === k ? (st.rev ? '▴' : '▾') : '';
+  $('thead').innerHTML = `<tr><th class="nm"><button type="button" data-s="name">Name<span class="arr">${arr('name')}</span></button></th>${cols.map(k => `<th><button type="button" data-s="${k}" title="${C[k].label}" aria-label="Sort by ${C[k].label}"><span class="hi ${role(k)}">${ico(k)}</span><span class="arr">${arr(k)}</span></button></th>`).join('')}</tr>`;
+  const ok = [...E.ok].sort(cmp), out = [...E.out].sort(cmp), span = cols.length + 1;
+  $('tbody').innerHTML = (ok.length ? ok.map(r => tr(r, false, cols)).join('') : `<tr><td colspan="${span}" class="msg">Nothing fits all the must-haves.</td></tr>`)
+    + (out.length ? `<tr class="div"><td colspan="${span}"><button type="button" data-a="out">${st.showOut ? 'Hide' : 'Show'} ${out.length} not a match ${st.showOut ? '▴' : '▾'}</button></td></tr>` + (st.showOut ? out.map(r => tr(r, true, cols)).join('') : '') : '');
 }
 function render() { E = evaluate(); renderPicker(); renderTable(); renderMap(); }
 
@@ -363,7 +460,7 @@ async function resolveLocation(input) {
 }
 
 // ── Add / edit form ────────────────────────────────────────────────────────
-let draft = null; // { id?, ...cafe }
+let draft = null;
 function openForm(c) {
   draft = c ? JSON.parse(JSON.stringify(c)) : { name: '', area: '', kind: 'independent', light: false, outdoor: false, seats: 'okay', food: 'okay', hours: 'okay', locations: [], note: '' };
   renderForm();
@@ -374,17 +471,14 @@ function renderForm(err = '') {
   const d = draft;
   const seg = (k, opts) => `<span class="seg">${opts.map(([v, l]) => `<button type="button" data-k="${k}" data-v="${v}" class="${String(d[k]) === v ? 'on' : ''}">${l}</button>`).join('')}</span>`;
   const yn = [['true','Yes'],['false','No']], r3 = [['good','good'],['okay','okay'],['sad','sad']];
+  const row = (k, field, opts) => `<div class="prow"><span>${ico(k)}${C[k].label}</span>${seg(field, opts)}</div>`;
   $('sheet').innerHTML = `<div class="ov" id="ov"><form class="fm" id="fm" autocomplete="off">
     <h2>${d.id ? 'Edit cafe' : 'Add a cafe'}</h2>
     <label>Name<input id="fName" required value="${esc(d.name)}" placeholder="Compass Coffee"></label>
     <label>Area<input id="fArea" list="areaList" value="${esc(d.area)}" placeholder="shaw"><span class="hint">Leave empty for chains with several locations</span></label>
     <datalist id="areaList">${areas().map(a => `<option value="${esc(a)}">`).join('')}</datalist>
-    <div class="prow"><span>Type</span>${seg('kind', [['independent','Independent'],['chain','Chain']])}</div>
-    <div class="prow"><span>Natural lighting</span>${seg('light', yn)}</div>
-    <div class="prow"><span>Outdoor seats</span>${seg('outdoor', yn)}</div>
-    <div class="prow"><span>Comfortable seats</span>${seg('seats', r3)}</div>
-    <div class="prow"><span>Good food/drink</span>${seg('food', r3)}</div>
-    <div class="prow"><span>Good opening time</span>${seg('hours', r3)}</div>
+    <div class="prow"><span>${ico('indie')}Type</span>${seg('kind', [['independent','Independent'],['chain','Chain']])}</div>
+    ${row('light', 'light', yn)}${row('outdoor', 'outdoor', yn)}${row('seats', 'seats', r3)}${row('food', 'food', r3)}${row('hours', 'hours', r3)}
     <div class="locs">${d.locations.map((l, i) => `<div class="loc"><span>${esc(l.address || `${l.lat}, ${l.lng}`)}</span><button type="button" data-rm="${i}" aria-label="Remove location">×</button></div>`).join('')}</div>
     <label>${d.locations.length ? 'Add another location' : 'Location'}<input id="fLoc" placeholder="Address or Google Maps link"><span class="hint">Used to put the pin on the map</span></label>
     <label>Note<input id="fNote" value="${esc(d.note)}" placeholder="Optional"></label>
@@ -425,23 +519,17 @@ $('sheet').addEventListener('submit', async e => {
   if (error) { renderForm('Could not save. Check your connection and try again.'); $('fLoc').value = locInput; return; }
   const saved = fromRow(data);
   cafes = d.id ? cafes.map(c => c.id === saved.id ? saved : c) : [...cafes, saved];
-  st.sel = saved.id; if (tierOf(saved.id) < 0) st.showOut = true;
-  draft = null; renderForm(); render();
+  st.sel = saved.id; draft = null; renderForm(); render();
+  if (tierOf(saved.id) < 0) { st.showOut = true; renderTable(); }
   if (saved.locations.length) showOnMap(saved.id);
 });
 
 // ── Events ─────────────────────────────────────────────────────────────────
 $('addBtn').onclick = () => openForm(null);
-$('ptog').onclick = () => { st.open = !st.open; savePrefs(); renderPicker(); if (st.open) setTimeout(() => { map.invalidateSize(); fitAll(); }, 0); };
-$('picker').onclick = e => {
-  const b = e.target.closest('[data-a]'); if (!b) return;
-  const k = b.dataset.k;
-  if (b.dataset.a === 'pend') { st.pend = k || null; renderPicker(); return; }
-  if (b.dataset.v) st.c[k] = b.dataset.v; else delete st.c[k];
-  st.pend = null; savePrefs(); render();
-};
+$('ptog').onclick = () => { st.open = !st.open; savePrefs(); renderPicker(); };
+$('mtog').onclick = () => setMapOpen(!st.mapOpen);
 $('area').onchange = e => { st.area = e.target.value; savePrefs(); render(); };
-$('clear').onclick = () => { st.c = { ...DEFAULT_C }; st.area = ''; st.pend = null; savePrefs(); render(); };
+$('clear').onclick = () => { st.c = { ...DEFAULT_C }; st.ord = [...KEYS]; st.area = ''; st.pend = null; savePrefs(); render(); };
 $('sort').onchange = e => { st.sort = e.target.value; st.rev = false; savePrefs(); renderTable(); };
 $('dir').onclick = () => { st.rev = !st.rev; savePrefs(); renderTable(); };
 $('thead').onclick = e => {
@@ -461,9 +549,9 @@ $('tbody').onclick = e => {
 
 // ── Load ───────────────────────────────────────────────────────────────────
 (async () => {
-  E = evaluate(); renderPicker();
+  E = evaluate(); renderPicker(); setMapOpen(st.mapOpen);
   const { data, error } = await db.from('cafes').select('*').order('name');
-  if (error) { $('tbody').innerHTML = '<tr><td colspan="6" class="msg">Could not load cafes. Check your connection and reload.</td></tr>'; return; }
+  if (error) { $('tbody').innerHTML = '<tr><td colspan="7" class="msg">Could not load cafes. Check your connection and reload.</td></tr>'; return; }
   cafes = data.map(fromRow);
   if (st.area && !areas().includes(st.area)) st.area = '';
   render();
