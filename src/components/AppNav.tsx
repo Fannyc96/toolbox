@@ -9,8 +9,8 @@ const items: { href: string; label: string; icon: ToolIconKind }[] = [
   { href: '/beauty/', label: '美妝避雷針', icon: 'beauty' },
   { href: '/packing/', label: '家私集', icon: 'packing' },
   { href: '/recipes/', label: '食譜', icon: 'recipes' },
-  { href: '/news/', label: 'newsfeed', icon: 'news' },
   { href: '/cafes/', label: 'Cafes', icon: 'cafes' },
+  { href: '/news/', label: 'newsfeed', icon: 'news' },
 ]
 
 export default function AppNav() {
