@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#FFFBEF">
 <title>Cafes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@800&family=Roboto:wght@700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 /* 版面與 toolbox 其他工具一致：奶油底、白卡片、藍色重點。
@@ -91,7 +91,7 @@ select { font-size: 14px; height: 34px; background: var(--card); border: 1px sol
 .leaflet-popup-content button { margin-top: 6px; border: 0; background: none; color: var(--blue); cursor: pointer; padding: 0; font-size: 13px; }
 
 /* 列表 */
-.sortbar { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; } /* 左：tier 顏色說明；右：排序 */
+.sortbar { margin-top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; } /* 左：tier 顏色說明；右：排序 */
 /* 排序：只顯示文字，點下去跳出原生選單（透明的 select 蓋在文字上） */
 .sortbtn { position: relative; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
 .sortbtn b { color: var(--blue); font-weight: 500; }
@@ -130,7 +130,7 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
 /* 新增／編輯表單 */
 .ov { position: fixed; inset: 0; z-index: 2000; background: rgba(26,42,60,.4); display: flex; align-items: flex-end; justify-content: center; }
 .fm { width: 100%; max-width: 560px; background: var(--bg); border-radius: 20px 20px 0 0; padding: 20px max(16px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-bottom, 0px)); display: grid; gap: 12px; max-height: 92vh; max-height: 92dvh; overflow: auto; }
-.fm h2 { font: 800 22px/1.3 var(--f-display); }
+.fm h2 { font: 700 22px/1.3 Roboto, system-ui, sans-serif; } /* Add / Settings 標題用 Roboto */
 /* 欄位標題（Name、Location…）粗黑，比輸入的字更明顯；輸入的字一般粗細 */
 .fm label, .fm .fld { display: grid; gap: 6px; }
 .fm .fh { font-size: 15px; font-weight: 700; color: var(--ink); }
@@ -149,17 +149,15 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
 .newc { display: grid; gap: 8px; border: 1px dashed var(--line2); border-radius: 12px; padding: 10px; }
 .addc { justify-self: start; border: 0; background: none; color: var(--blue); font-size: 14px; font-weight: 500; cursor: pointer; padding: 0; }
 .hbtns { display: flex; gap: 8px; }
-.hbtn.sq { padding: 4px 8px; }
 .prow > span .ico { color: var(--blue); }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; flex: none; background: var(--card); }
-.seg button { border: 0; background: none; padding: 4px 10px; font-size: 13px; cursor: pointer; color: var(--mid); min-height: 32px; }
-.seg button + button { border-left: 1px solid var(--line); }
+.seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; flex: none; background: var(--card); } /* 外框留 2px，選中的是裡面的圓角小塊，沒有分隔線 */
+.seg button { border: 0; background: none; padding: 0 10px; font-size: 13px; cursor: pointer; color: var(--mid); min-height: 28px; border-radius: 7px; }
 .seg button.on { background: var(--blue); color: #fff; }
 .locs { display: grid; gap: 4px; }
 .loc { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 6px 6px 12px; }
 .loc button { flex: none; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; width: 30px; height: 30px; }
 .err { font-size: 13px; color: var(--danger); }
-.fact { display: flex; gap: 8px; align-items: center; }
+.fact { display: flex; gap: 8px; align-items: center; justify-content: flex-end; } /* Cancel / Save 靠右；Delete 靠左 */
 .fact .del { margin-right: auto; border: 0; background: none; color: var(--danger); cursor: pointer; font-size: 14px; }
 .fact .btn { border-radius: 999px; padding: 7px 18px; cursor: pointer; border: 1px solid var(--line); background: var(--card); }
 .fact .sv { background: var(--blue); border-color: var(--blue); color: #fff; }
@@ -172,8 +170,8 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
 
 <header class="hdr"><div class="wrap">
   <h1 class="hdr-title">Cafes</h1>
-  <div class="hbtns"><button class="hbtn sq" id="setBtn" type="button" aria-label="Settings" title="Settings"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
-  <button class="hbtn" id="addBtn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add</button></div>
+  <div class="hbtns"><button class="hbtn" id="addBtn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+  <button class="hbtn" id="setBtn" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Settings</button></div>
 </div></header>
 
 <main class="wrap main">
@@ -252,7 +250,7 @@ const RV = { good: 2, okay: 1, sad: 0 };
 const sorts = () => [['match','Best match'],['name','Name'],['area','Area'],...COND.map(c => [c.key, c.label])];
 const TC = ['var(--t1)', 'var(--t2)', 'var(--t3)'];
 const TC_HEX = ['#185FA5', '#1A2A3C', '#8A96A3', '#C3CAD1'];
-const TW = [700, 500, 500]; // Perfect 粗體；Almost / Meh 微粗
+const TW = [700, 600, 600]; // Perfect 粗體；Almost / Meh 半粗
 const TIER_NAMES = ['Perfect', 'Almost', 'Meh'];
 const PREF_KEY = 'cafes_prefs_v1';
 const DEFAULT_C = {}; // 預設全部在 Don't care
@@ -597,11 +595,11 @@ function renderSettings(err = '') {
     return `<div class="crow"><button type="button" class="icob${sd.pick === i ? ' on' : ''}" data-pick="${i}" aria-label="Change icon">${svg(ICONS[c.icon] || ICONS.star)}</button><input data-lb="${i}" value="${esc(c.label)}" aria-label="Condition name"><button type="button" class="xb" data-cdel="${i}" aria-label="Remove condition">×</button></div>${c.isNew ? `<div class="crow" style="padding-left:46px">${type}</div>` : `<div class="crow" style="margin-top:-6px;padding-left:46px"><span class="ty" style="width:auto;text-align:left">${TYPES.find(t => t[0] === c.kind)[1]}</span></div>`}${grid}`;
   }).join('');
   $('ssheet').innerHTML = `<div class="ov" id="sov"><form class="fm" id="sfm" autocomplete="off">
-    <h2>Conditions</h2>
+    <h2>Settings</h2>
     ${rows}
     <button type="button" class="addc" id="sAdd">+ Add a condition</button>
     ${err ? `<p class="err">${esc(err)}</p>` : ''}
-    <div class="fact"><button type="button" class="btn" id="sCancel" style="margin-left:auto">Cancel</button><button class="btn sv" id="sSave">Save</button></div>
+    <div class="fact"><button type="button" class="btn" id="sCancel">Cancel</button><button class="btn sv" id="sSave">Save</button></div>
   </form></div>`;
 }
 $('ssheet').addEventListener('click', e => {
