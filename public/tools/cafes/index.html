@@ -16,7 +16,7 @@
   --bg: #FFFBEF; --card: #FFFFFF; --alt: #FFF5D6;
   --blue: #185FA5; --blue-bg: #E4EFFF; --line: #C8DCEF; --line2: #A8C4E0;
   --ink: #1A2A3C; --mid: #3D5A78; --muted: #6F8BA8;
-  --t1: #1A2A3C; --t2: #185FA5; --t3: #A0AAB4; --t0: #C3CAD1; /* tier 字色：黑 → 藍 → 淺灰；non-match 更淡 */
+  --t1: #185FA5; --t2: #1A2A3C; --t3: #8A96A3; --t0: #C3CAD1; /* tier 字色：藍 → 黑 → 灰；non-match 更淡 */
   --okay: #8A6200; --sad: #68727D;
   --amb-bg: #FFF5CC; --gry-bg: #F0F2F4; --danger: #B83232;
   --f-display: "Noto Serif TC", "Songti TC", serif;
@@ -205,8 +205,8 @@ const val = (c, k) => k === 'indie' ? c.kind === 'independent' : c[k];
 const RV = { good: 2, okay: 1, sad: 0 };
 const SORTS = [['match','Best match'],['name','Name'],['area','Area'],...COND.map(c => [c[0], c[1]])];
 const TC = ['var(--t1)', 'var(--t2)', 'var(--t3)'];
-const TC_HEX = ['#1A2A3C', '#185FA5', '#A0AAB4', '#C3CAD1'];
-const TW = [700, 500, 500]; // Tier 1 粗體，其餘一般
+const TC_HEX = ['#185FA5', '#1A2A3C', '#8A96A3', '#C3CAD1'];
+const TW = [700, 400, 400]; // Tier 1 粗體，其餘一般
 const TIER_NAMES = ['Perfect', 'Almost', 'Meh'];
 const PREF_KEY = 'cafes_prefs_v1';
 const DEFAULT_C = {}; // 預設全部在 Don't care
@@ -412,7 +412,7 @@ function cell(c, k) {
 }
 function tr(r, x, cols) {
   const c = r.c, sel = st.sel === c.id;
-  const row = `<tr class="${sel ? 'sel' : ''}${x ? ' x' : ''}" data-id="${c.id}"><td class="nm"><b style="color:${tierColor(r.tier)};font-weight:${TW[r.tier] || 500}">${esc(c.name)}</b><small>${esc(where(c))}</small></td>${cols.map(k => cell(c, k)).join('')}</tr>`;
+  const row = `<tr class="${sel ? 'sel' : ''}${x ? ' x' : ''}" data-id="${c.id}"><td class="nm"><b style="color:${tierColor(r.tier)};font-weight:${TW[r.tier] || 400}">${esc(c.name)}</b><small>${esc(where(c))}</small></td>${cols.map(k => cell(c, k)).join('')}</tr>`;
   if (!sel) return row;
   const info = x ? `Missing: ${esc(r.why.join(', '))}.` : E.nice.length ? `${tierName(r.tier)}: meets ${r.met} of ${E.nice.length} nice-to-haves${r.sad.length ? `; missing or sad: ${esc(r.sad.join(', '))}` : ''}.` : '';
   const locs = c.locations.map(l => `<li>${esc(l.address || 'Map pin only')}</li>`).join('');
