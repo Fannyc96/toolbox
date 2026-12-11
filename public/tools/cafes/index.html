@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#FFFBEF">
+<meta name="theme-color" content="#FFFFFF">
 <title>Cafes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400..700&family=Noto+Serif+TC:wght@800&family=Roboto:wght@700&display=swap">
@@ -13,7 +13,7 @@
    由上而下：條件卡片（拖曳到 Must have / Nice to have / Don't care）→ 地圖列（預設收合，展開後黏在畫面上方）→ 可排序的列表。
    列表欄位順序跟著條件：must > nice > don't care；欄位標題用條件的圖示。店名顏色代表 tier（藍 / 琥珀 / 灰）。 */
 :root {
-  --bg: #FFFBEF; --card: #FFFFFF; --alt: #FFF5D6;
+  --bg: #FFFFFF; --card: #FFFFFF; --alt: #FFF5D6; --panel: #FFF8DF; /* 白底；條件區塊淡黃 */
   --blue: #185FA5; --blue-bg: #E4EFFF; --line: #C8DCEF; --line2: #A8C4E0;
   --ink: #1A2A3C; --mid: #3D5A78; --muted: #6F8BA8;
   --t1: #185FA5; --t2: #1A2A3C; --t3: #8A96A3; --t0: #C3CAD1; /* tier 字色：藍 → 黑 → 灰；non-match 更淡 */
@@ -42,8 +42,8 @@ button, input, select { font: inherit; color: inherit; }
 .hbtn:hover { border-color: var(--blue); }
 
 /* 條件卡片 */
-.panel { background: transparent; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 35px rgba(30,50,70,.08); } /* 和首頁卡片一樣的陰影 */
-.ptog { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: var(--card); padding: 10px 16px; text-align: left; cursor: pointer; min-height: 48px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 35px rgba(30,50,70,.08); } /* 和首頁卡片一樣的陰影 */
+.ptog { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: transparent; padding: 10px 16px; text-align: left; cursor: pointer; min-height: 48px; }
 .panel:not(.closed) .ptog { border-bottom: 1px solid var(--line); }
 .ptog .sm { flex: 1; font-size: 14px; line-height: 1.45; color: var(--mid); }
 .ptog .sm b { color: var(--ink); }
