@@ -16,7 +16,8 @@
   --bg: #FFFBEF; --card: #FFFFFF; --alt: #FFF5D6;
   --blue: #185FA5; --blue-bg: #E4EFFF; --line: #C8DCEF; --line2: #A8C4E0;
   --ink: #1A2A3C; --mid: #3D5A78; --muted: #6F8BA8;
-  --t1: #185FA5; --t2: #8A6200; --t3: #68727D; --t0: #B3BCC5;
+  --t1: #1A2A3C; --t2: #3D5A78; --t3: #A0AAB4; --t0: #C3CAD1; /* tier 字色：黑 → 灰藍 → 淺灰；non-match 更淡 */
+  --okay: #8A6200; --sad: #68727D;
   --amb-bg: #FFF5CC; --gry-bg: #F0F2F4; --danger: #B83232;
   --f-display: "Noto Serif TC", "Songti TC", serif;
   --f-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
@@ -112,7 +113,7 @@ tbody tr[data-id] { cursor: pointer; }
 tbody tr.sel td { background: var(--card); }
 .yes { color: var(--blue); } .no { color: var(--line2); }
 .r { display: inline-block; width: 38px; border-radius: 5px; font-size: 11px; font-weight: 700; line-height: 1.7; }
-.r.good { background: var(--blue-bg); color: var(--blue); } .r.okay { background: var(--amb-bg); color: var(--t2); } .r.sad { background: var(--gry-bg); color: var(--t3); }
+.r.good { background: var(--blue-bg); color: var(--blue); } .r.okay { background: var(--amb-bg); color: var(--okay); } .r.sad { background: var(--gry-bg); color: var(--sad); }
 tr.x td { opacity: .5; }
 tr.div td { border-bottom: 0; padding: 16px 0 6px; text-align: left; }
 tr.div button { border: 0; background: none; color: var(--blue); font-size: 14px; cursor: pointer; }
@@ -206,7 +207,9 @@ const val = (c, k) => k === 'indie' ? c.kind === 'independent' : c[k];
 const RV = { good: 2, okay: 1, sad: 0 };
 const SORTS = [['match','Best match'],['name','Name'],['area','Area'],...COND.map(c => [c[0], c[1]])];
 const TC = ['var(--t1)', 'var(--t2)', 'var(--t3)'];
-const TC_HEX = ['#185FA5', '#8A6200', '#68727D', '#B3BCC5'];
+const TC_HEX = ['#1A2A3C', '#3D5A78', '#A0AAB4', '#C3CAD1'];
+const TW = [700, 500, 500]; // Tier 1 粗體，其餘一般
+const TIER_NAMES = ['Perfect', 'Almost', 'Meh'];
 const PREF_KEY = 'cafes_prefs_v1';
 const DEFAULT_C = { light: 'must', seats: 'nice', food: 'nice' };
 const ZONES = [['must', 'Must have'], ['nice', 'Nice to have'], ['', "Don't care"]];
@@ -250,7 +253,7 @@ function evaluate() {
 }
 const tierOf = id => E.tierOf.has(id) ? E.tierOf.get(id) : -1;
 const tierColor = t => t < 0 ? 'var(--t0)' : TC[t];
-const tierName = t => t < 0 ? 'Not a match' : E.nice.length ? `Tier ${t + 1}` : 'Match';
+const tierName = t => t < 0 ? 'Not a match' : E.nice.length ? TIER_NAMES[t] : 'Match';
 function cmp(a, b) {
   const s = st.sort, A = a.c, B = b.c; let d = 0;
   if (s === 'match') d = a.tier - b.tier || b.met - a.met || b.okay - a.okay || total(B) - total(A);
@@ -410,7 +413,7 @@ function cell(c, k) {
 }
 function tr(r, x, cols) {
   const c = r.c, sel = st.sel === c.id;
-  const row = `<tr class="${sel ? 'sel' : ''}${x ? ' x' : ''}" data-id="${c.id}"><td class="nm"><b style="color:${tierColor(r.tier)}">${esc(c.name)}</b><small>${esc(where(c))}</small></td>${cols.map(k => cell(c, k)).join('')}</tr>`;
+  const row = `<tr class="${sel ? 'sel' : ''}${x ? ' x' : ''}" data-id="${c.id}"><td class="nm"><b style="color:${tierColor(r.tier)};font-weight:${TW[r.tier] || 500}">${esc(c.name)}</b><small>${esc(where(c))}</small></td>${cols.map(k => cell(c, k)).join('')}</tr>`;
   if (!sel) return row;
   const info = x ? `Missing: ${esc(r.why.join(', '))}.` : E.nice.length ? `${tierName(r.tier)}: meets ${r.met} of ${E.nice.length} nice-to-haves${r.sad.length ? `; missing or sad: ${esc(r.sad.join(', '))}` : ''}.` : '';
   const locs = c.locations.map(l => `<li>${esc(l.address || 'Map pin only')}</li>`).join('');
@@ -420,7 +423,7 @@ function renderTable() {
   const cols = colOrder();
   $('sort').innerHTML = SORTS.map(([k, l]) => `<option value="${k}"${k === st.sort ? ' selected' : ''}>${l}</option>`).join('');
   $('key').innerHTML = E.nice.length
-    ? `<b style="color:var(--t1)">All fit</b><b style="color:var(--t2)">Close</b><b style="color:var(--t3)">Some sad</b>`
+    ? TIER_NAMES.map((n, i) => `<b style="color:${TC[i]};font-weight:${TW[i]}">${n}</b>`).join('')
     : '';
   $('cols').innerHTML = '<col>' + cols.map(k => `<col class="${C[k].type === 'bool' ? 'c-b' : 'c-r'}">`).join('');
   const arr = k => st.sort === k ? '▾' : '';
