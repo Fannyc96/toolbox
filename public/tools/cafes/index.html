@@ -139,13 +139,13 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
 .prow > span { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 /* Settings：條件清單 */
 .crow { display: flex; align-items: center; gap: 8px; }
-.crow input { flex: 1; }
+.crow input { flex: 1; padding: 5px 10px; } /* Settings 的輸入框矮一點 */
 .crow .ty { flex: none; font-size: 12px; color: var(--muted); width: 82px; text-align: right; }
-.icob { flex: none; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--blue); cursor: pointer; display: grid; place-items: center; }
+.icob { flex: none; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--blue); cursor: pointer; display: grid; place-items: center; }
 .icob.on { border-color: var(--blue); background: var(--blue-bg); }
 .icob .ico { width: 20px; height: 20px; }
 .xb { flex: none; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 18px; width: 30px; height: 30px; }
-.icgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; padding: 4px 0 6px 46px; }
+.icgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 6px; padding: 4px 0 6px 42px; }
 .newc { display: grid; gap: 8px; border: 1px dashed var(--line2); border-radius: 12px; padding: 10px; }
 .addc { justify-self: start; border: 0; background: none; color: var(--blue); font-size: 14px; font-weight: 500; cursor: pointer; padding: 0; }
 .hbtns { display: flex; gap: 8px; }
@@ -592,7 +592,7 @@ function renderSettings(err = '') {
       ? `<span class="seg">${TYPES.map(([v, l]) => `<button type="button" data-ty="${i}" data-v="${v}" class="${c.kind === v ? 'on' : ''}">${v === 'yesno' ? 'Yes/No' : 'good/okay/sad'}</button>`).join('')}</span>`
       : `<span class="ty">${TYPES.find(t => t[0] === c.kind)[1]}</span>`;
     const grid = sd.pick === i ? `<div class="icgrid">${Object.keys(ICONS).map(n => `<button type="button" class="icob${n === c.icon ? ' on' : ''}" data-set="${i}" data-ic="${n}" aria-label="${n}">${svg(ICONS[n])}</button>`).join('')}</div>` : '';
-    return `<div class="crow"><button type="button" class="icob${sd.pick === i ? ' on' : ''}" data-pick="${i}" aria-label="Change icon">${svg(ICONS[c.icon] || ICONS.star)}</button><input data-lb="${i}" value="${esc(c.label)}" aria-label="Condition name"><button type="button" class="xb" data-cdel="${i}" aria-label="Remove condition">×</button></div>${c.isNew ? `<div class="crow" style="padding-left:46px">${type}</div>` : `<div class="crow" style="margin-top:-6px;padding-left:46px"><span class="ty" style="width:auto;text-align:left">${TYPES.find(t => t[0] === c.kind)[1]}</span></div>`}${grid}`;
+    return `<div class="crow"><button type="button" class="icob${sd.pick === i ? ' on' : ''}" data-pick="${i}" aria-label="Change icon">${svg(ICONS[c.icon] || ICONS.star)}</button><input data-lb="${i}" value="${esc(c.label)}" aria-label="Condition name"><button type="button" class="xb" data-cdel="${i}" aria-label="Remove condition">×</button></div>${c.isNew ? `<div class="crow" style="padding-left:42px">${type}</div>` : `<div class="crow" style="margin-top:-6px;padding-left:42px"><span class="ty" style="width:auto;text-align:left">${TYPES.find(t => t[0] === c.kind)[1]}</span></div>`}${grid}`;
   }).join('');
   $('ssheet').innerHTML = `<div class="ov" id="sov"><form class="fm" id="sfm" autocomplete="off">
     <h2>Settings</h2>
