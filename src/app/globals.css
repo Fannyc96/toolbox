@@ -26,6 +26,9 @@
   --font-display: 'Noto Serif TC', serif;
 }
 
+/* 滑到底就停住，不要整頁回彈（iOS 橡皮筋效果） */
+html, body { overscroll-behavior: none; }
+
 body {
   font-family: var(--font-body);
   background: var(--bg);

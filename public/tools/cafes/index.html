@@ -25,6 +25,7 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+html, body { overscroll-behavior: none; } /* 滑到底就停住，不要整頁回彈 */
 body { font: 15px/1.6 var(--f-body); background: var(--bg); color: var(--ink); min-height: 100vh; min-height: 100dvh; overflow-x: hidden; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 1000; background: var(--bg); }
 button, input, select { font: inherit; color: inherit; }
@@ -136,7 +137,7 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
 .fm .fh { font-size: 15px; font-weight: 700; color: var(--ink); }
 .fm input { font-size: 15px; font-weight: 400; color: var(--mid); padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); width: 100%; }
 .prow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
-.prow > span { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.prow > span:first-child { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 /* Settings：條件清單 */
 .crow { display: flex; align-items: center; gap: 8px; }
 .crow input { flex: 0 1 230px; } /* Settings 的輸入框短一點（寬度） */
@@ -149,12 +150,12 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
 .newc { display: grid; gap: 8px; border: 1px dashed var(--line2); border-radius: 12px; padding: 10px; }
 .addc { justify-self: start; border: 0; background: none; color: var(--blue); font-size: 14px; font-weight: 500; cursor: pointer; padding: 0; }
 .hbtns { display: flex; gap: 8px; }
-.prow > span .ico { color: var(--blue); }
-.seg { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border: 1px solid var(--line); border-radius: 10px; flex: none; background: var(--card); }
-/* 滑塊：等寬選項，藍色小塊用 --i（第幾個）定位，點了會滑過去 */
-.seg .knob { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n)); border-radius: 7px; background: var(--blue); transform: translateX(calc(var(--i) * 100%)); transition: transform .25s cubic-bezier(.3,.8,.4,1); box-shadow: 0 1px 3px rgba(26,42,60,.25); }
+.prow > span:first-child .ico { color: var(--blue); }
+.seg { position: relative; display: inline-flex; gap: 0; padding: 2px; border: 1px solid var(--line); border-radius: 10px; flex: none; background: var(--card); }
+/* 滑塊：每個選項固定寬度 --w，藍色小塊同寬，用 --i（第幾個）定位，點了會滑過去 */
+.seg .knob { position: absolute; top: 2px; bottom: 2px; left: 2px; width: var(--w); border-radius: 7px; background: var(--blue); transform: translateX(calc(var(--i) * 100%)); transition: transform .25s cubic-bezier(.3,.8,.4,1); box-shadow: 0 1px 3px rgba(26,42,60,.25); }
 .seg.none .knob { opacity: 0; }
-.seg button { position: relative; z-index: 1; border: 0; background: none; padding: 0 10px; font-size: 13px; cursor: pointer; color: var(--mid); min-height: 28px; border-radius: 7px; transition: color .2s; }
+.seg button { position: relative; z-index: 1; flex: none; width: var(--w); text-align: center; border: 0; background: none; padding: 0; font-size: 13px; cursor: pointer; color: var(--mid); min-height: 28px; border-radius: 7px; transition: color .2s; }
 .seg button.on { color: #fff; }
 .locs { display: grid; gap: 4px; }
 .loc { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 6px 6px 12px; }
@@ -244,7 +245,7 @@ function setConds(rows) {
   for (const k of Object.keys(st.c)) if (!KEYS.includes(k)) delete st.c[k];
 }
 // 滑塊按鈕：opts = [[value, label]]，cur = 目前的值
-const segHtml = (opts, cur, attr) => { const i = opts.findIndex(o => o[0] === cur); return `<span class="seg${i < 0 ? ' none' : ''}" style="--n:${opts.length};--i:${Math.max(i, 0)}"><i class="knob"></i>${opts.map(([v, l]) => `<button type="button" ${attr} data-v="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</span>`; };
+const segHtml = (opts, cur, attr, w = 46) => { const i = opts.findIndex(o => o[0] === cur); return `<span class="seg${i < 0 ? ' none' : ''}" style="--w:${w}px;--i:${Math.max(i, 0)}"><i class="knob"></i>${opts.map(([v, l]) => `<button type="button" ${attr} data-v="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</span>`; };
 function slideTo(b) { const sg = b.parentNode, bs = [...sg.querySelectorAll('button')]; sg.classList.remove('none'); sg.style.setProperty('--i', bs.indexOf(b)); bs.forEach(x => x.classList.toggle('on', x === b)); }
 const svg = (paths, cls = 'ico') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const ico = (k, cls) => svg(C[k].icon, cls);
@@ -529,7 +530,7 @@ function renderForm(err = '') {
   if (!draft) { $('sheet').innerHTML = ''; return; }
   const d = draft;
   const seg = (k, opts) => segHtml(opts, String(d.attrs[k]), `data-k="${k}"`);
-  const yn = [['true','Yes'],['false','No']], r3 = [['good','yay'],['okay','ok'],['sad','meh']];
+  const yn = [['true','yes'],['false','no']], r3 = [['good','yay'],['okay','ok'],['sad','meh']];
   const row = k => `<div class="prow"><span>${ico(k)}${esc(C[k].label)}</span>${seg(k, C[k].type === 'bool' ? yn : r3)}</div>`;
   $('sheet').innerHTML = `<div class="ov" id="ov"><form class="fm" id="fm" autocomplete="off">
     <h2>${d.id ? 'Edit cafe' : 'Add a cafe'}</h2>
@@ -593,10 +594,10 @@ function openSettings() {
 function keepLabels() { if (!sd) return; document.querySelectorAll('#ssheet [data-lb]').forEach(i => { sd.list[+i.dataset.lb].label = i.value; }); }
 function renderSettings(err = '') {
   if (!sd) { $('ssheet').innerHTML = ''; return; }
-  const TYPES = [['yesno', 'Yes / No'], ['rating', 'yay / ok / meh']];
+  const TYPES = [['yesno', 'yes / no'], ['rating', 'yay / ok / meh']];
   const rows = sd.list.map((c, i) => {
     const type = c.isNew
-      ? segHtml([['yesno', 'Yes/No'], ['rating', 'yay/ok/meh']], c.kind, `data-ty="${i}"`)
+      ? segHtml([['yesno', 'yes/no'], ['rating', 'yay/ok/meh']], c.kind, `data-ty="${i}"`, 92)
       : `<span class="ty">${TYPES.find(t => t[0] === c.kind)[1]}</span>`;
     const grid = sd.pick === i ? `<div class="icgrid">${Object.keys(ICONS).map(n => `<button type="button" class="icob${n === c.icon ? ' on' : ''}" data-set="${i}" data-ic="${n}" aria-label="${n}">${svg(ICONS[n])}</button>`).join('')}</div>` : '';
     return `<div class="crow"><button type="button" class="icob${sd.pick === i ? ' on' : ''}" data-pick="${i}" aria-label="Change icon">${svg(ICONS[c.icon] || ICONS.star)}</button><input data-lb="${i}" value="${esc(c.label)}" aria-label="Condition name"><button type="button" class="xb" data-cdel="${i}" aria-label="Remove condition">×</button></div>${c.isNew ? `<div class="crow" style="padding-left:46px">${type}</div>` : `<div class="crow" style="margin-top:-6px;padding-left:46px"><span class="ty" style="width:auto;text-align:left">${TYPES.find(t => t[0] === c.kind)[1]}</span></div>`}${grid}`;
