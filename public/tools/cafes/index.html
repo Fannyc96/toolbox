@@ -172,7 +172,7 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
     <div id="map" hidden></div>
   </section>
 
-  <div class="sortbar"><div class="key" id="key"></div><label class="sortbtn">Sort: <b id="sortLbl"></b><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg><select id="sort" aria-label="Sort"></select></label></div>
+  <div class="sortbar"><div class="key" id="key"></div><label class="sortbtn"><b>Sort</b><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg><select id="sort" aria-label="Sort"></select></label></div>
   <table>
     <colgroup id="cols"></colgroup>
     <thead id="thead"></thead>
@@ -419,7 +419,6 @@ function tr(r, x, cols) {
 function renderTable() {
   const cols = colOrder();
   $('sort').innerHTML = SORTS.map(([k, l]) => `<option value="${k}"${k === st.sort ? ' selected' : ''}>${l}</option>`).join('');
-  $('sortLbl').textContent = SORTS.find(x => x[0] === st.sort)?.[1] || 'Best match';
   $('key').innerHTML = E.nice.length
     ? `<b style="color:var(--t1)">All fit</b><b style="color:var(--t2)">Close</b><b style="color:var(--t3)">Some sad</b>`
     : '';
