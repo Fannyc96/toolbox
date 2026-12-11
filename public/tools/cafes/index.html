@@ -139,15 +139,21 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
 .prow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .prow > span:first-child { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 /* Settings：條件清單 */
-.crow { display: flex; align-items: center; gap: 8px; }
-.crow input { flex: 0 1 230px; } /* Settings 的輸入框短一點（寬度） */
-.crow .ty { flex: none; font-size: 12px; color: var(--muted); width: 82px; text-align: right; }
+/* Settings 每一行：icon 圓圈 ＋ 只有底線的名稱（類型寫在線的右端）＋ × */
+.crow { display: flex; align-items: center; gap: 12px; }
+.ibx { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--blue-bg); color: var(--blue); cursor: pointer; display: grid; place-items: center; }
+.ibx.on { box-shadow: 0 0 0 2px var(--blue); }
+.ibx .ico { width: 19px; height: 19px; }
+.uline { flex: 1; display: flex; align-items: baseline; gap: 8px; border-bottom: 1.5px solid var(--line); transition: border-color .15s; }
+.uline:focus-within { border-color: var(--blue); }
+.fm .uline input { flex: 1; border: 0; border-radius: 0; background: none; padding: 6px 0 5px; color: var(--ink); outline: none; }
+.crow .ty { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.csub { padding-left: 48px; margin-top: -4px; }
 .icob { flex: none; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--blue); cursor: pointer; display: grid; place-items: center; }
 .icob.on { border-color: var(--blue); background: var(--blue-bg); }
 .icob .ico { width: 20px; height: 20px; }
 .xb { flex: none; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 18px; width: 30px; height: 30px; }
-.icgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; padding: 4px 0 6px 46px; }
-.newc { display: grid; gap: 8px; border: 1px dashed var(--line2); border-radius: 12px; padding: 10px; }
+.icgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; padding: 0 0 4px 48px; }
 .addc { justify-self: start; border: 0; background: none; color: var(--blue); font-size: 14px; font-weight: 500; cursor: pointer; padding: 0; }
 .hbtns { display: flex; gap: 8px; }
 .prow > span:first-child .ico { color: var(--blue); }
@@ -596,11 +602,11 @@ function renderSettings(err = '') {
   if (!sd) { $('ssheet').innerHTML = ''; return; }
   const TYPES = [['yesno', 'yes / no'], ['rating', 'yay / ok / meh']];
   const rows = sd.list.map((c, i) => {
-    const type = c.isNew
-      ? segHtml([['yesno', 'yes/no'], ['rating', 'yay/ok/meh']], c.kind, `data-ty="${i}"`, 92)
-      : `<span class="ty">${TYPES.find(t => t[0] === c.kind)[1]}</span>`;
     const grid = sd.pick === i ? `<div class="icgrid">${Object.keys(ICONS).map(n => `<button type="button" class="icob${n === c.icon ? ' on' : ''}" data-set="${i}" data-ic="${n}" aria-label="${n}">${svg(ICONS[n])}</button>`).join('')}</div>` : '';
-    return `<div class="crow"><button type="button" class="icob${sd.pick === i ? ' on' : ''}" data-pick="${i}" aria-label="Change icon">${svg(ICONS[c.icon] || ICONS.star)}</button><input data-lb="${i}" value="${esc(c.label)}" aria-label="Condition name"><button type="button" class="xb" data-cdel="${i}" aria-label="Remove condition">×</button></div>${c.isNew ? `<div class="crow" style="padding-left:46px">${type}</div>` : `<div class="crow" style="margin-top:-6px;padding-left:46px"><span class="ty" style="width:auto;text-align:left">${TYPES.find(t => t[0] === c.kind)[1]}</span></div>`}${grid}`;
+    const ty = c.isNew ? '' : `<span class="ty">${TYPES.find(t => t[0] === c.kind)[1]}</span>`;
+    // 新的條件：類型可以選，放在名稱下面
+    const pick = c.isNew ? `<div class="csub">${segHtml([['yesno', 'yes/no'], ['rating', 'yay/ok/meh']], c.kind, `data-ty="${i}"`, 92)}</div>` : '';
+    return `<div class="crow"><button type="button" class="ibx${sd.pick === i ? ' on' : ''}" data-pick="${i}" aria-label="Change icon">${svg(ICONS[c.icon] || ICONS.star)}</button><div class="uline"><input data-lb="${i}" value="${esc(c.label)}" aria-label="Condition name">${ty}</div><button type="button" class="xb" data-cdel="${i}" aria-label="Remove condition">×</button></div>${pick}${grid}`;
   }).join('');
   $('ssheet').innerHTML = `<div class="ov" id="sov"><form class="fm" id="sfm" autocomplete="off">
     <h2>Settings</h2>
