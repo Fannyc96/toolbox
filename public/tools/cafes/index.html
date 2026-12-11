@@ -203,7 +203,7 @@ const db = window.supabase.createClient(params.get('supabaseUrl'), params.get('s
 
 // ── Conditions ─────────────────────────────────────────────────────────────
 // 條件存在 cafe_conditions 表，可在 Settings 新增／改名／換圖示／刪除。
-// 兩種類型：yesno（Yes / No）、rating（good / okay / sad）。每間店的值存在 cafe.attrs[key]。
+// 兩種類型：yesno（Yes / No）、rating（存 good / okay / sad，畫面上顯示 yay / ok / meh）。每間店的值存在 cafe.attrs[key]。
 const ICONS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
   umbrella: '<path d="M12 3 3 9h18Z"/><path d="M12 9v12"/><path d="M5 21v-5h4v5M19 21v-5h-4v5"/>',
@@ -247,11 +247,12 @@ const val = (c, k) => c.attrs[k];
 const isSad = (c, k) => C[k].type === 'rate' ? val(c, k) === 'sad' : val(c, k) === false;
 
 const RV = { good: 2, okay: 1, sad: 0 };
+const RL = { good: 'yay', okay: 'ok', sad: 'meh' }; // 顯示用的字
 const sorts = () => [['match','Best match'],['name','Name'],['area','Area'],...COND.map(c => [c.key, c.label])];
 const TC = ['var(--t1)', 'var(--t2)', 'var(--t3)'];
 const TC_HEX = ['#185FA5', '#1A2A3C', '#8A96A3', '#C3CAD1'];
-const TW = [700, 600, 600]; // Perfect 粗體；Almost / Meh 半粗
-const TIER_NAMES = ['Perfect', 'Almost', 'Meh'];
+const TW = [700, 600, 600]; // Perfect 粗體；Almost / So-so 半粗
+const TIER_NAMES = ['Perfect', 'Almost', 'So-so'];
 const PREF_KEY = 'cafes_prefs_v1';
 const DEFAULT_C = {}; // 預設全部在 Don't care
 const ZONES = [['must', 'Must have'], ['nice', 'Nice to have'], ['', "Don't care"]];
@@ -454,13 +455,13 @@ function cell(c, k) {
   const v = val(c, k);
   if (v === undefined || v === null) return '<td><span class="no">·</span></td>'; // 還沒填
   if (C[k].type === 'bool') return `<td>${v === true ? '<span class="yes">●</span>' : '<span class="no">–</span>'}</td>`;
-  return `<td><span class="r ${esc(v)}">${esc(v)}</span></td>`;
+  return `<td><span class="r ${esc(v)}">${esc(RL[v] || v)}</span></td>`;
 }
 function tr(r, x, cols) {
   const c = r.c, sel = st.sel === c.id;
   const row = `<tr class="${sel ? 'sel' : ''}${x ? ' x' : ''}" data-id="${c.id}"><td class="nm"><b style="color:${tierColor(r.tier)};font-weight:${TW[r.tier] || 400}">${esc(c.name)}</b><small>${esc(where(c))}</small></td>${cols.map(k => cell(c, k)).join('')}</tr>`;
   if (!sel) return row;
-  const info = x ? `Missing: ${esc(r.why.join(', '))}.` : E.nice.length ? `${tierName(r.tier)}: meets ${r.met} of ${E.nice.length} nice-to-haves${r.sad.length ? `; missing or sad: ${esc(r.sad.join(', '))}` : ''}.` : '';
+  const info = x ? `Missing: ${esc(r.why.join(', '))}.` : E.nice.length ? `${tierName(r.tier)}: meets ${r.met} of ${E.nice.length} nice-to-haves${r.sad.length ? `; no or meh: ${esc(r.sad.join(', '))}` : ''}.` : '';
   const locs = c.locations.map(l => `<li>${esc(l.address || 'Map pin only')}</li>`).join('');
   return row + `<tr class="det"><td colspan="${cols.length + 1}">${info}${c.note ? `<br>${esc(c.note)}` : ''}${locs ? `<ul>${locs}</ul>` : '<br>No location yet.'}<div class="acts">${c.locations.length ? `<button type="button" data-a="map">Show on map</button>` : ''}<button type="button" data-a="edit">Edit</button></div></td></tr>`;
 }
@@ -522,7 +523,7 @@ function renderForm(err = '') {
   if (!draft) { $('sheet').innerHTML = ''; return; }
   const d = draft;
   const seg = (k, opts) => `<span class="seg">${opts.map(([v, l]) => `<button type="button" data-k="${k}" data-v="${v}" class="${String(d.attrs[k]) === v ? 'on' : ''}">${l}</button>`).join('')}</span>`;
-  const yn = [['true','Yes'],['false','No']], r3 = [['good','good'],['okay','okay'],['sad','sad']];
+  const yn = [['true','Yes'],['false','No']], r3 = [['good','yay'],['okay','ok'],['sad','meh']];
   const row = k => `<div class="prow"><span>${ico(k)}${esc(C[k].label)}</span>${seg(k, C[k].type === 'bool' ? yn : r3)}</div>`;
   $('sheet').innerHTML = `<div class="ov" id="ov"><form class="fm" id="fm" autocomplete="off">
     <h2>${d.id ? 'Edit cafe' : 'Add a cafe'}</h2>
@@ -586,10 +587,10 @@ function openSettings() {
 function keepLabels() { if (!sd) return; document.querySelectorAll('#ssheet [data-lb]').forEach(i => { sd.list[+i.dataset.lb].label = i.value; }); }
 function renderSettings(err = '') {
   if (!sd) { $('ssheet').innerHTML = ''; return; }
-  const TYPES = [['yesno', 'Yes / No'], ['rating', 'good / okay / sad']];
+  const TYPES = [['yesno', 'Yes / No'], ['rating', 'yay / ok / meh']];
   const rows = sd.list.map((c, i) => {
     const type = c.isNew
-      ? `<span class="seg">${TYPES.map(([v, l]) => `<button type="button" data-ty="${i}" data-v="${v}" class="${c.kind === v ? 'on' : ''}">${v === 'yesno' ? 'Yes/No' : 'good/okay/sad'}</button>`).join('')}</span>`
+      ? `<span class="seg">${TYPES.map(([v, l]) => `<button type="button" data-ty="${i}" data-v="${v}" class="${c.kind === v ? 'on' : ''}">${v === 'yesno' ? 'Yes/No' : 'yay/ok/meh'}</button>`).join('')}</span>`
       : `<span class="ty">${TYPES.find(t => t[0] === c.kind)[1]}</span>`;
     const grid = sd.pick === i ? `<div class="icgrid">${Object.keys(ICONS).map(n => `<button type="button" class="icob${n === c.icon ? ' on' : ''}" data-set="${i}" data-ic="${n}" aria-label="${n}">${svg(ICONS[n])}</button>`).join('')}</div>` : '';
     return `<div class="crow"><button type="button" class="icob${sd.pick === i ? ' on' : ''}" data-pick="${i}" aria-label="Change icon">${svg(ICONS[c.icon] || ICONS.star)}</button><input data-lb="${i}" value="${esc(c.label)}" aria-label="Condition name"><button type="button" class="xb" data-cdel="${i}" aria-label="Remove condition">×</button></div>${c.isNew ? `<div class="crow" style="padding-left:42px">${type}</div>` : `<div class="crow" style="margin-top:-6px;padding-left:42px"><span class="ty" style="width:auto;text-align:left">${TYPES.find(t => t[0] === c.kind)[1]}</span></div>`}${grid}`;
