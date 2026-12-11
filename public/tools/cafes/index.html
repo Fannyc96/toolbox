@@ -67,10 +67,6 @@ button, input, select { font: inherit; color: inherit; }
 .chip.nice { background: var(--blue-bg); border-color: var(--blue); color: var(--blue); }
 .chip.lift { opacity: .3; }
 .chip.ghost { position: fixed; z-index: 3000; pointer-events: none; box-shadow: 0 8px 20px rgba(26,42,60,.25); transform: scale(1.06); cursor: grabbing; }
-.chip.pend { border-color: var(--blue); background: var(--alt); }
-.ask { flex: none; display: inline-flex; gap: 4px; }
-.ask button { height: 34px; border: 1px solid var(--blue); background: var(--card); color: var(--blue); border-radius: 999px; padding: 0 12px; font-size: 14px; cursor: pointer; }
-.ask button:first-child { background: var(--blue); color: #fff; }
 .where { margin-top: 4px; display: flex; gap: 10px; align-items: center; justify-content: space-between; } /* 區域選單靠左、Reset 靠右 */
 select { font-size: 14px; height: 34px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }
 .where select { flex: none; width: auto; max-width: 60%; }
@@ -219,7 +215,7 @@ const ZONES = [['must', 'Must have'], ['nice', 'Nice to have'], ['', "Don't care
 // ── State ──────────────────────────────────────────────────────────────────
 let cafes = [];
 // ord：條件的先後順序（拖曳時可以排），決定框內順序和表格欄位順序
-const st = { c: { ...DEFAULT_C }, ord: [...KEYS], area: '', sort: 'match', open: true, mapOpen: false, sel: null, showOut: false, pend: null };
+const st = { c: { ...DEFAULT_C }, ord: [...KEYS], area: '', sort: 'match', open: true, mapOpen: false, sel: null, showOut: false };
 try { Object.assign(st, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch (e) {}
 st.ord = [...st.ord.filter(k => KEYS.includes(k)), ...KEYS.filter(k => !st.ord.includes(k))];
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ c: st.c, ord: st.ord, area: st.area, sort: st.sort, open: st.open, mapOpen: st.mapOpen })); } catch (e) {} };
@@ -265,7 +261,6 @@ function cmp(a, b) {
 // ── Picker: drag chips between Must have / Nice to have / Don't care ───────
 function chip(k) {
   const r = role(k);
-  if (!r && st.pend === k) return `<span style="display:contents"><button type="button" class="chip pend" data-k="${k}">${ico(k)}${C[k].label}</button><span class="ask"><button type="button" data-set="must" data-k="${k}">Must</button><button type="button" data-set="nice" data-k="${k}">Nice</button></span></span>`;
   return `<button type="button" class="chip ${r}" data-k="${k}">${ico(k)}${C[k].label}</button>`;
 }
 function renderPicker() {
@@ -284,11 +279,11 @@ function moveTo(k, zone, before) {
   st.ord = st.ord.filter(x => x !== k);
   const i = before ? st.ord.indexOf(before) : -1;
   if (i < 0) st.ord.push(k); else st.ord.splice(i, 0, k);
-  st.pend = null; savePrefs(); render();
+  savePrefs(); render();
 }
 // 拖曳：滑鼠按住直接拖；手指要長按約 0.3 秒才開始拖（不然就是一般的捲動）。
 // iPhone Safari 不支援 touch-action: pan-x，所以拖曳開始後用 touchmove 的 preventDefault 擋住頁面捲動。
-let drag = null, skipClick = false, holdTimer = 0;
+let drag = null, holdTimer = 0;
 function startDrag() {
   const d = drag; d.on = true;
   const r = d.el.getBoundingClientRect();
@@ -335,23 +330,13 @@ function endDrag(apply) {
   if (!drag) return;
   const d = drag; drag = null;
   if (!d.on) return;
-  skipClick = true; setTimeout(() => { skipClick = false; }, 50);
   d.ghost.remove(); d.el.classList.remove('lift');
   document.querySelectorAll('.zone.over').forEach(z => z.classList.remove('over'));
   if (apply && d.zone) moveTo(d.k, d.zone.dataset.zone, d.before);
 }
 window.addEventListener('pointerup', () => endDrag(true));
 window.addEventListener('pointercancel', () => endDrag(false));
-// 點一下：Must/Nice 的標籤 → 移回 Don't care；Don't care 的標籤 → 問要放哪一框
-$('picker').addEventListener('click', e => {
-  if (skipClick) return;
-  const s = e.target.closest('[data-set]');
-  if (s) { moveTo(s.dataset.k, s.dataset.set, null); return; }
-  const b = e.target.closest('.chip[data-k]'); if (!b) return;
-  const k = b.dataset.k;
-  if (role(k)) moveTo(k, '', null);
-  else { st.pend = st.pend === k ? null : k; renderPicker(); }
-});
+// 標籤只能用拖曳改變位置，點一下沒有作用
 
 // ── Map (Leaflet) ──────────────────────────────────────────────────────────
 const map = L.map('map', { zoomControl: false }).setView([38.9, -77.04], 12);
@@ -545,7 +530,7 @@ $('addBtn').onclick = () => openForm(null);
 $('ptog').onclick = () => { st.open = !st.open; savePrefs(); renderPicker(); };
 $('mtog').onclick = () => setMapOpen(!st.mapOpen);
 $('area').onchange = e => { st.area = e.target.value; savePrefs(); render(); };
-$('clear').onclick = () => { st.c = {}; st.ord = [...KEYS]; st.area = ''; st.pend = null; savePrefs(); render(); };
+$('clear').onclick = () => { st.c = {}; st.ord = [...KEYS]; st.area = ''; savePrefs(); render(); };
 $('sort').onchange = e => { st.sort = e.target.value; savePrefs(); renderTable(); };
 $('thead').onclick = e => {
   const b = e.target.closest('[data-s]'); if (!b) return;
