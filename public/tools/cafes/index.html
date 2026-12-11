@@ -93,11 +93,12 @@ select { font-size: 14px; height: 34px; background: var(--card); border: 1px sol
 .leaflet-popup-content button { margin-top: 6px; border: 0; background: none; color: var(--blue); cursor: pointer; padding: 0; font-size: 13px; }
 
 /* 列表 */
-.sortbar { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-.sortbar .cnt { flex: none; font-size: 14px; font-weight: 700; }
-.sortbar label { flex: none; font-size: 14px; color: var(--muted); margin-left: auto; }
-.sortbar select { max-width: 52%; }
-.dir { flex: none; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; color: var(--blue); }
+.sortbar { margin-top: 12px; }
+/* 排序：只顯示文字，點下去跳出原生選單（透明的 select 蓋在文字上） */
+.sortbtn { position: relative; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
+.sortbtn b { color: var(--blue); font-weight: 500; }
+.sortbtn svg { color: var(--blue); }
+.sortbtn select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; }
 .key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; margin-top: 8px; color: var(--muted); }
 table { width: 100%; border-collapse: collapse; margin-top: 6px; table-layout: fixed; font-size: 14px; }
 col.c-b { width: 34px; } col.c-r { width: 44px; }
@@ -176,7 +177,7 @@ tr.det td { background: var(--card); text-align: left; padding: 2px 10px 12px; f
     <div id="map" hidden></div>
   </section>
 
-  <div class="sortbar"><span class="cnt" id="cnt"></span><label for="sort">Sort</label><select id="sort"></select><button class="dir" id="dir" type="button" aria-label="Reverse order">⇅</button></div>
+  <div class="sortbar"><label class="sortbtn">Sort: <b id="sortLbl"></b><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg><select id="sort" aria-label="Sort"></select></label></div>
   <div class="key" id="key"></div>
   <table>
     <colgroup id="cols"></colgroup>
@@ -219,10 +220,10 @@ const ZONES = [['must', 'Must have'], ['nice', 'Nice to have'], ['', "Don't care
 // ── State ──────────────────────────────────────────────────────────────────
 let cafes = [];
 // ord：條件的先後順序（拖曳時可以排），決定框內順序和表格欄位順序
-const st = { c: { ...DEFAULT_C }, ord: [...KEYS], area: '', sort: 'match', rev: false, open: true, mapOpen: false, sel: null, showOut: false, pend: null };
+const st = { c: { ...DEFAULT_C }, ord: [...KEYS], area: '', sort: 'match', open: true, mapOpen: false, sel: null, showOut: false, pend: null };
 try { Object.assign(st, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch (e) {}
 st.ord = [...st.ord.filter(k => KEYS.includes(k)), ...KEYS.filter(k => !st.ord.includes(k))];
-const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ c: st.c, ord: st.ord, area: st.area, sort: st.sort, rev: st.rev, open: st.open, mapOpen: st.mapOpen })); } catch (e) {} };
+const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify({ c: st.c, ord: st.ord, area: st.area, sort: st.sort, open: st.open, mapOpen: st.mapOpen })); } catch (e) {} };
 let E; // evaluation result
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -256,10 +257,10 @@ const tierName = t => t < 0 ? 'Not a match' : E.nice.length ? `Tier ${t + 1}` : 
 function cmp(a, b) {
   const s = st.sort, A = a.c, B = b.c; let d = 0;
   if (s === 'match') d = a.tier - b.tier || b.met - a.met || total(B) - total(A);
-  else if (s === 'area') d = where(A).localeCompare(where(B));
+  // 區域 A→Z，沒有單一區域的（多個分店）放最後；其他一律最好→最不好、有→沒有
+  else if (s === 'area') d = !A.area - !B.area || A.area.localeCompare(B.area);
   else if (s !== 'name') d = C[s].type === 'bool' ? val(B, s) - val(A, s) : RV[B[s]] - RV[A[s]];
-  d = d || A.name.localeCompare(B.name);
-  return st.rev ? -d : d;
+  return d || A.name.localeCompare(B.name);
 }
 
 // ── Picker: drag chips between Must have / Nice to have / Don't care ───────
@@ -421,12 +422,12 @@ function tr(r, x, cols) {
 function renderTable() {
   const cols = colOrder();
   $('sort').innerHTML = SORTS.map(([k, l]) => `<option value="${k}"${k === st.sort ? ' selected' : ''}>${l}</option>`).join('');
-  $('cnt').textContent = `${E.ok.length} ${E.ok.length === 1 ? 'match' : 'matches'}`;
+  $('sortLbl').textContent = SORTS.find(x => x[0] === st.sort)?.[1] || 'Best match';
   $('key').innerHTML = E.nice.length
     ? `<span>Name color:</span><b style="color:var(--t1)">Tier 1: all nice-to-haves</b><b style="color:var(--t2)">Tier 2: some</b><b style="color:var(--t3)">Tier 3: must-haves only</b>`
     : '<span>Add a nice-to-have to sort results into tiers.</span>';
   $('cols').innerHTML = '<col>' + cols.map(k => `<col class="${C[k].type === 'bool' ? 'c-b' : 'c-r'}">`).join('');
-  const arr = k => st.sort === k ? (st.rev ? '▴' : '▾') : '';
+  const arr = k => st.sort === k ? '▾' : '';
   $('thead').innerHTML = `<tr><th class="nm"><button type="button" data-s="name">Name<span class="arr">${arr('name')}</span></button></th>${cols.map(k => `<th><button type="button" data-s="${k}" title="${C[k].label}" aria-label="Sort by ${C[k].label}"><span class="hi ${role(k)}">${ico(k)}</span><span class="arr">${arr(k)}</span></button></th>`).join('')}</tr>`;
   const ok = [...E.ok].sort(cmp), out = [...E.out].sort(cmp), span = cols.length + 1;
   $('tbody').innerHTML = (ok.length ? ok.map(r => tr(r, false, cols)).join('') : `<tr><td colspan="${span}" class="msg">No cafes meet all your must-haves.</td></tr>`)
@@ -535,11 +536,10 @@ $('ptog').onclick = () => { st.open = !st.open; savePrefs(); renderPicker(); };
 $('mtog').onclick = () => setMapOpen(!st.mapOpen);
 $('area').onchange = e => { st.area = e.target.value; savePrefs(); render(); };
 $('clear').onclick = () => { st.c = {}; st.ord = [...KEYS]; st.area = ''; st.pend = null; savePrefs(); render(); };
-$('sort').onchange = e => { st.sort = e.target.value; st.rev = false; savePrefs(); renderTable(); };
-$('dir').onclick = () => { st.rev = !st.rev; savePrefs(); renderTable(); };
+$('sort').onchange = e => { st.sort = e.target.value; savePrefs(); renderTable(); };
 $('thead').onclick = e => {
   const b = e.target.closest('[data-s]'); if (!b) return;
-  const s = b.dataset.s; if (st.sort === s) st.rev = !st.rev; else { st.sort = s; st.rev = false; }
+  st.sort = b.dataset.s;
   savePrefs(); renderTable();
 };
 $('tbody').onclick = e => {
