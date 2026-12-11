@@ -241,8 +241,11 @@ function evaluate() {
   for (const c of cafes) {
     const failArea = st.area && c.area !== st.area, fail = must.filter(k => !C[k].test(c));
     if (failArea || fail.length) { out.push({ c, tier: -1, met: 0, why: failArea ? ['area'] : fail.map(k => low(C[k].label)) }); continue; }
+    // Tier 1：nice 全部符合（good／有）。Tier 3：任何一個 nice 是 sad。其餘（有 okay 或「沒有」，但沒有 sad）是 Tier 2
     const met = nice.filter(k => C[k].test(c)).length;
-    ok.push({ c, met, tier: !nice.length || met === nice.length ? 0 : met ? 1 : 2 });
+    const okay = nice.filter(k => C[k].type === 'rate' && c[k] === 'okay').length;
+    const sad = nice.filter(k => C[k].type === 'rate' && c[k] === 'sad');
+    ok.push({ c, met, okay, sad: sad.map(k => low(C[k].label)), tier: !nice.length || met === nice.length ? 0 : sad.length ? 2 : 1 });
   }
   return { must, nice, ok, out, tierOf: new Map(ok.map(r => [r.c.id, r.tier])) };
 }
@@ -251,7 +254,7 @@ const tierColor = t => t < 0 ? 'var(--t0)' : TC[t];
 const tierName = t => t < 0 ? 'Not a match' : E.nice.length ? `Tier ${t + 1}` : 'Match';
 function cmp(a, b) {
   const s = st.sort, A = a.c, B = b.c; let d = 0;
-  if (s === 'match') d = a.tier - b.tier || b.met - a.met || total(B) - total(A);
+  if (s === 'match') d = a.tier - b.tier || b.met - a.met || b.okay - a.okay || total(B) - total(A);
   // 區域 A→Z，沒有單一區域的（多個分店）放最後；其他一律最好→最不好、有→沒有
   else if (s === 'area') d = !A.area - !B.area || A.area.localeCompare(B.area);
   else if (s !== 'name') d = C[s].type === 'bool' ? val(B, s) - val(A, s) : RV[B[s]] - RV[A[s]];
@@ -410,7 +413,7 @@ function tr(r, x, cols) {
   const c = r.c, sel = st.sel === c.id;
   const row = `<tr class="${sel ? 'sel' : ''}${x ? ' x' : ''}" data-id="${c.id}"><td class="nm"><b style="color:${tierColor(r.tier)}">${esc(c.name)}</b><small>${esc(where(c))}</small></td>${cols.map(k => cell(c, k)).join('')}</tr>`;
   if (!sel) return row;
-  const info = x ? `Missing: ${esc(r.why.join(', '))}.` : E.nice.length ? `${tierName(r.tier)}: meets ${r.met} of ${E.nice.length} nice-to-haves.` : '';
+  const info = x ? `Missing: ${esc(r.why.join(', '))}.` : E.nice.length ? `${tierName(r.tier)}: meets ${r.met} of ${E.nice.length} nice-to-haves${r.sad.length ? `; ${esc(r.sad.join(', '))} is sad` : ''}.` : '';
   const locs = c.locations.map(l => `<li>${esc(l.address || 'Map pin only')}</li>`).join('');
   return row + `<tr class="det"><td colspan="${cols.length + 1}">${info} ${c.kind === 'chain' ? 'Chain' : 'Independent'}.${c.note ? `<br>${esc(c.note)}` : ''}${locs ? `<ul>${locs}</ul>` : '<br>No location yet.'}<div class="acts">${c.locations.length ? `<button type="button" data-a="map">Show on map</button>` : ''}<button type="button" data-a="edit">Edit</button></div></td></tr>`;
 }
@@ -419,7 +422,7 @@ function renderTable() {
   $('sort').innerHTML = SORTS.map(([k, l]) => `<option value="${k}"${k === st.sort ? ' selected' : ''}>${l}</option>`).join('');
   $('sortLbl').textContent = SORTS.find(x => x[0] === st.sort)?.[1] || 'Best match';
   $('key').innerHTML = E.nice.length
-    ? `<span>Name color:</span><b style="color:var(--t1)">Tier 1: all nice-to-haves</b><b style="color:var(--t2)">Tier 2: some</b><b style="color:var(--t3)">Tier 3: must-haves only</b>`
+    ? `<span>Name color:</span><b style="color:var(--t1)">Tier 1: all nice-to-haves</b><b style="color:var(--t2)">Tier 2: some, none sad</b><b style="color:var(--t3)">Tier 3: a nice-to-have is sad</b>`
     : '<span>Add a nice-to-have to sort results into tiers.</span>';
   $('cols').innerHTML = '<col>' + cols.map(k => `<col class="${C[k].type === 'bool' ? 'c-b' : 'c-r'}">`).join('');
   const arr = k => st.sort === k ? '▾' : '';
