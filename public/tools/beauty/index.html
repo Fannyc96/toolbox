@@ -277,7 +277,7 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 2px; paddi
 <div class="wrap">
   <header class="top">
     <h1>美妝避雷針</h1>
-    <div class="meta-line"><span>資料查核日期 <b>2026-11-21</b></span></div>
+    <div class="meta-line"><span>資料查核日期 <b>2026-12-20</b></span></div>
   </header>
   <nav class="tabs" role="tablist" aria-label="頁面分頁">
     <button class="tab" role="tab" id="tab-groups" data-tab="groups" aria-controls="panel-groups" aria-selected="true" type="button">集團與旗下品牌</button>
@@ -347,10 +347,10 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 2px; paddi
     <div class="notes">
       <h4>怎麼讀這張表</h4>
       <ul>
-        <li><b>母公司市值</b>：只有上市公司才有，以美元計。大多數為 2026 年 11 月中旬的資料；部分公司只查到較早的數字，會在市值下方標註日期。韓元與英鎊市值依 2026 年 11 月 20 日匯率換算。市值每天變動，僅供比較規模。</li>
+        <li><b>母公司市值</b>：只有上市公司才有，以美元計。大多數為 2026 年 11 月中旬的資料；部分公司只查到較早的數字，會在市值下方標註日期。韓元與英鎊市值依 2026 年 11 月 20 日匯率換算；12 月新增的公司依市值當日匯率換算。市值每天變動，僅供比較規模。</li>
         <li><b>授權經營</b>：許多時尚精品的香水與彩妝是授權給美妝集團生產，例如 Prada 香水由 L'Oréal 經營。表中列出的是實際經營美妝線的公司。</li>
         <li><b>百分位</b>：只比較本表中有市值資料的上市母公司（共 <span id="npub">0</span> 家）。數字代表市值高於表中多少比例的其他上市母公司，100 表示最大、0 表示最小。私人公司與獨立品牌不列入排名。</li>
-        <li>品牌清單依照 Sephora 美國網站的品牌列表截圖整理，所有權查核日期為 2026 年 11 月 21 日。所有權依公開報導與公司資料整理，「獨立品牌（私人）」表示沒有查到被集團收購的紀錄，未逐一查證創辦人。</li>
+        <li>品牌清單依照 Sephora 美國網站的品牌列表截圖整理，所有權查核日期為 2026 年 11 月 21 日；2026 年 12 月 20 日另新增兩批開架與個人護理品牌，以當日查核為準。所有權依公開報導與公司資料整理，「獨立品牌（私人）」表示沒有查到被集團收購的紀錄，未逐一查證創辦人。</li>
       </ul>
       <p class="src">市值來源：<a href="https://companiesmarketcap.com/l-oreal/marketcap/" target="_blank" rel="noopener">CompaniesMarketCap</a>、<a href="https://stockanalysis.com/quote/otc/STCB/market-cap/" target="_blank" rel="noopener">StockAnalysis</a>。</p>
     </div>
@@ -536,6 +536,14 @@ const EVENTS = [
     resp: "PETA 表示品牌已停止向中國進口非中國製造的產品；Dove 官網表示在中國推出的新產品不會由中國當局進行測試。",
     after: "Cruelty-Free Kitty 等網站認為無法排除上市後抽檢，不將 Dove 列為無動物實驗，並指出 PETA 標準比 Leaping Bunny 寬鬆。",
     src: [["Cruelty-Free Kitty","https://www.crueltyfreekitty.com/cruelty-free-101/peta-brands-sell-china/"]]
+  },
+  {
+    brand: "Burt's Bees", en: "Burt's Bees", alias: ["小蜜蜂爺爺"], group: null, groupText: "Clorox 旗下品牌", year: "2020", cat: "ani", where: [],
+    tags: ["中國市場"],
+    what: "Burt's Bees 向動保網站 Cruelty-Free Kitty 確認在中國販售少量產品，引發可能被上市後抽檢的疑慮。",
+    resp: "品牌表示不對產品進行動物實驗，也不委託他人進行，並稱只在能維持這項政策的情況下販售。",
+    after: "網站一度將品牌移出無動物實驗名單；2020 年更新指出品牌稱在中國僅透過網路販售、可避開動物實驗，已重新列入名單。",
+    src: [["Cruelty-Free Kitty","https://www.crueltyfreekitty.com/news/burts-bees-no-longer-cruelty-free/"]]
   }
 ];
 
@@ -660,6 +668,21 @@ const PARENTS = {
   starco:   { name: "Starco Brands", ticker: "STCB", cap: 0.02007, d: "2026/11/5" },
   ff:       { name: "F&F", ticker: "383220.KS", cap: null },
   cj:       { name: "CJ 集團", ticker: "001040.KS", cap: null },
+  cvs:      { name: "CVS Health", ticker: "CVS", cap: 105.7, d: "2026/11/27" },
+  kmb:      { name: "Kimberly-Clark", ticker: "KMB", cap: 62.83, d: "2026/12/17" },
+  gald:     { name: "Galderma", ticker: "GALD.SW", cap: 54.62 },
+  marubeni: { name: "Marubeni 丸紅", ticker: "8002.T", cap: 45.77, d: "2026/12/18，日圓換算" },
+  bei:      { name: "Beiersdorf", ticker: "BEI.DE", cap: 20.5 },
+  clx:      { name: "Clorox", ticker: "CLX", cap: 13.25 },
+  w7l:      { name: "Warpaint London", ticker: "W7L.L", cap: 0.173, d: "2026/12/7，英鎊換算" },
+  abbv:     { name: "AbbVie", ticker: "ABBV", cap: 520.48 },
+  colgate:  { name: "Colgate-Palmolive", ticker: "CL", cap: 77.9 },
+  reckitt:  { name: "Reckitt", ticker: "RKT.L", cap: 47.63, d: "2026/12/8" },
+  haleon:   { name: "Haleon", ticker: "HLN", cap: 40.25 },
+  alcon:    { name: "Alcon", ticker: "ALC", cap: 36.7, d: "2026/11/20" },
+  philips:  { name: "Philips", ticker: "PHG", cap: 29.83, d: "2026/11/6" },
+  codi:     { name: "Compass Diversified", ticker: "CODI", cap: 0.995, d: "2026/12/16" },
+  blco:     { name: "Bausch + Lomb", ticker: "BLCO", cap: null },
   wald:     { name: "Waldencast", ticker: "WALD", cap: null }
 };
 
@@ -668,6 +691,14 @@ const P = (n, p, note, src, extra) => Object.assign({ n, own: "public", p, note,
 const V = (n, who, note, src, extra) => Object.assign({ n, own: "private", who, note, src: src || [] }, extra || {});
 const F = (n, who, note, src, extra) => Object.assign({ n, own: "founder", who: who || "獨立品牌（私人）", note, src: src || [] }, extra || {});
 const LIC = "授權經營";
+const KENVUE = "原屬 Kenvue（Johnson & Johnson 分拆），2026 年 11 月併入 Kimberly-Clark";
+const KSRC = ["https://www.healthcare-outlook.com/healthcare-insights/kimberly-clark-completes-kenvue-acquisition-creating-global-consumer-health-giant"];
+const COTYREV = "Coty 自 2025 年 9 月起評估出售大眾彩妝業務，截至 2026 年 12 月中旬尚未公布結果";
+const COTYSRC = ["https://finance.yahoo.com/news/could-covergirl-rimmel-sally-hansen-060000442.html"];
+const YWSRC = ["https://yellowwoodpartners.com/news-article/future-beauty-brands-yellow-wood-partners-portfolio-company-appoints-heather-wallace-as-chief-executive-officer"];
+const MAMMOTH = "Mammoth Brands（原 Harry's Inc.，私人）";
+const MSRC = ["https://www.cnbc.com/2026/06/07/harrys-coterie-owner-mammoth-brands-growth-ipo-rumors.html"];
+const KISSSRC = ["https://beautymatter.com/articles/kiss-beauty-group-acquires-chillhouse"];
 
 const BRANDS = [
   // A
@@ -1066,7 +1097,169 @@ const BRANDS = [
   // #
   F("5 SENS"),
   F("54 Thrones"),
-  F("The 7 Virtues")
+  F("The 7 Virtues"),
+
+  // 開架品牌（2026-12-20 新增）
+  V("Almay", "Revlon（私人，2023 年破產重整後由原債權人持有）", null, ["https://www.happi.com/top-company-profile/revlon/"]),
+  F("Annie", "Annie International（私人）"),
+  P("Aquaphor", "bei"),
+  V("Ardell", "American International Industries（私人）"),
+  F("As I Am", "Avlon Industries（創辦人 Ali N. Syed 博士家族持有）", null, ["https://asiamnaturally.com/pages/about"]),
+  P("Aussie", "pg"),
+  P("Aveeno", "kmb", KENVUE, KSRC),
+  V("Avène", "Pierre Fabre（私人，Pierre Fabre 基金會控股）", null, ["https://www.happi.com/top-company-profile/pierre-fabre/?cyear=2026"]),
+  P("Axe", "unilever"),
+  P("Banana Boat", "edgewell", null, ["https://ir.edgewell.com/news-and-events/press-releases/2026/02-02-2026-171712936?sc_lang=en"]),
+  P("Batiste", "chd"),
+  P("Beauty 360", "cvs", "CVS 自有品牌"),
+  F("Beauty Creations", "創辦人 Esmeralda Hernandez", null, ["https://fashionista.com/2025/07/beauty-creations-cosmetics-brand"]),
+  F("Black Opal", "Desirée Rogers、Cheryl Mayberry McKissack", "兩人 2019 年收購", ["https://www.essence.com/beauty/beauty-news/black-opal-acquired-by-two-black-entrepreneurs/"]),
+  V("Black Radiance", "Markwins Beauty Brands（私人）", null, ["https://www.happi.com/top-company-profile/markwins/?cyear=2026"]),
+  F("Bleach London", "創辦人 Alex Brownsell、Samantha Teasdale", "有創投投資", ["https://app.dealroom.co/companies/bleach_london"]),
+  P("Burt's Bees", "clx"),
+  F("Camille Rose", "創辦人 Janell Stephens", null, ["https://www.glossy.co/beauty/camille-rose-expands-to-ulta-beauty-as-retailer-makes-black-owned-brand-push"]),
+  V("Cantu", "Arthea（原 PDC Brands，CVC Capital Partners 私募）", "2026 年 9 月報導 CVC 正評估以約 20 億美元出售 Arthea", ["https://www.businessoffashion.com/news/beauty/report-cvc-explores-2-billion-sale-of-dr-teals-parent-company/"]),
+  P("CeraVe", "loreal"),
+  P("Cetaphil", "gald"),
+  V("Claire's", "Ames Watson（私人投資公司，持有北美業務）", "2025 年 9 月從破產程序中以約 1.4 億美元收購", ["https://cosmeticsbusiness.com/claire-s-north-america-acquired-by-ames-watson-for"]),
+  V("Conair", "American Securities（私募，2021 年收購）", null, ["https://www.american-securities.com/news/press-release/conair-corporation-acquired-by-american-securities/"]),
+  P("Coppertone", "bei", "2019 年以 5.5 億美元向 Bayer 收購", ["https://www.businessoffashion.com/news/beauty/nivea-owner-buys-coppertone-sun-care-for-550-million/"]),
+  P("CoverGirl", "coty", COTYREV, COTYSRC),
+  P("CVS", "cvs", "CVS 自有品牌"),
+  P("CVS Beauty", "cvs", "CVS 自有品牌"),
+  V("DAISE", "ZURU Edge（紐西蘭 ZURU 集團，私人）", "創辦人 Jaimee Lupton", ["https://cosmeticsbusiness.com/monday-haircare-founder-debuts-daise-for-teen-market"]),
+  V("Dossier", "American Pacific Group（私募，2026 年 4 月投資）", "報導指取得控股權；創辦人 Sergio Tache 續任 CEO", ["https://www.beautyindependent.com/american-pacific-group-dossier-dupe-business-deal/"]),
+  P("Dove", "unilever"),
+  P("Dr. Squatch", "unilever", "2025 年 9 月收購，報導金額約 15 億美元", ["https://www.cosmeticsbusiness.com/unilever-to-pay-1-5-billion-for-men-s-grooming"]),
+  P("e.l.f.", "elf"),
+  V("EcoTools", "Future Beauty Brands（Yellow Wood Partners 私募）", null, YWSRC),
+  F("ella+mila", "創辦人 Narineh Bedrossian", null, ["https://www.ellamila.com/pages/about"]),
+  F("eos", "創辦人 Jonathan Teller、Sanjiv Mehra", null, ["https://en.wikipedia.org/wiki/EOS_(company)"]),
+  V("essence", "cosnova（德國家族企業，私人）", "創辦人 Christina Oster-Daum、Javier González", ["https://www.cosnova.com/EN/company/family-business"]),
+  P("essie", "loreal"),
+  P("Eucerin", "bei"),
+  P("Garnier", "loreal"),
+  F("Gimme", "Durham Brands（Durham 家族，私人）", null, ["https://gimmebeauty.com/pages/durham-brands"]),
+  V("Gold Bond", "Opella（CD&R 私募持股 50%，Sanofi 保留 48.2%）", "CD&R 2025 年 4 月取得控股權；Gold Bond 為美國子公司 Chattem 的品牌", ["https://www.sanofi.com/en/media-room/press-releases/2025/2025-04-30-11-00-00-3071167"]),
+  V("Goody", "ACON Investments（私募，2018 年收購）", null, ["https://www.cosmeticsbusiness.com/newell-brands-sells-hair-styling-tools-company-goody-products--146220"]),
+  P("Hawaiian Tropic", "edgewell"),
+  P("Head & Shoulders", "pg"),
+  V("imPRESS", "KISS Beauty Group（私人）", null, KISSSRC),
+  P("John Frieda", "kao", null, ["https://www.kao.com/emea/en/latest-news/2026/1/john_frieda_reimagined_with_striking_global_brand_relaunch/"]),
+  V("KimChi Chic Beauty", "Bespoke Beauty Brands（私人，NYX 創辦人 Toni Ko 創立）", "與變裝皇后 Kim Chi 合作", ["https://www.fastcompany.com/90950492/toni-ko-nyx-founder-bespoke-beauty-brands"]),
+  V("KISS", "KISS Beauty Group（私人）", null, KISSSRC),
+  V("KISS Colors & Care", "KISS Beauty Group（私人）", null, KISSSRC),
+  P("Kitsch", "marubeni", "2026 年 12 月宣布取得多數股權；創辦人 Cassandra Thurswell 續任 CEO", ["https://www.beautyindependent.com/marubeni-kitsch-deal/"], { val: "85% 股權約 6.5 億美元（媒體報導，2026）" }),
+  V("Kristin Ess", "Maesa（Bain Capital 私募）", "與髮型師 Kristin Ess 共同創立", ["https://www.happi.com/breaking-news/kristin-ess-hair-makes-debut-at-revolve/"]),
+  V("L.A. COLORS", "Beauty 21 Cosmetics（私人）"),
+  V("L.A. Girl", "Beauty 21 Cosmetics（私人）"),
+  P("L'Oréal Paris", "loreal"),
+  P("La Roche-Posay", "loreal"),
+  V("Lip Smacker", "Markwins Beauty Brands（私人，2015 年收購）", null, ["https://hbw.citeline.com/RS019783/Markwins-Acquires-emBonne-Bellem-emLip-Smackerem-In-Bid-For-Youth-Market"]),
+  P("Maybelline New York", "loreal"),
+  P("Mielle", "pg", "2023 年宣布收購；創辦人 Monique、Melvin Rodriguez", ["https://www.retaildive.com/news/procter-gamble-acquires-haircare-brand-mielle-organics/640208/"]),
+  V("Milani", "Gryphon Investors（私募，2018 年取得多數股權）", null, ["https://beautymatter.com/articles/gryphon-investors-acquires-a-majority-stake-in-milani-cosmetics"]),
+  F("Moira", "創辦人 Christine Kon", null, ["https://lyko.com/en/moira"]),
+  V("MONDAY Haircare", "ZURU Edge（紐西蘭 ZURU 集團，私人）", "共同創辦人 Jaimee Lupton", ["https://www.glossy.co/beauty/hair-care-brand-monday-wants-to-democratize-the-mass-beauty-aisle"]),
+  P("Native", "pg", "2017 年收購"),
+  P("Neutrogena", "kmb", KENVUE, KSRC),
+  P("NEXXUS", "unilever"),
+  P("NIVEA", "bei"),
+  P("Not Your Mother's", "henkel", "2026 年 4 月完成收購", ["https://cosmeticsbusiness.com/henkel-completes-acquisition-of-not-your-mothers"]),
+  P("NYX Professional Makeup", "loreal", "2014 年收購"),
+  P("OGX", "kmb", KENVUE, KSRC),
+  P("Olay", "pg"),
+  P("Old Spice", "pg"),
+  P("Olive & June", "hele", "2024 年 12 月以 2.4 億美元收購（含 1,500 萬美元或有對價）", ["https://www.retaildive.com/news/olive-and-june-acquired-helen-of-troy-hydro-flask-oxo/733740/"]),
+  P("one+other", "cvs", "CVS 自有品牌，2023 年推出", ["https://www.retaildive.com/news/cvs-private-label-personal-care-brand-one-other/641938/"]),
+  V("OPI", "Wella Company（KKR 私募）", "Wella 2026 年 8 月申請在紐約上市，截至 11 月上旬尚未定價", ["https://www.cnbc.com/2026/08/31/kkr-opi-nail-polish-wella-us-ipo.html"]),
+  V("Palmer's", "E.T. Browne Drug Co.（家族企業，私人）", null, ["https://au.palmers.com/pages/company"]),
+  P("Pantene Pro-V", "pg"),
+  V("Physicians Formula", "Markwins Beauty Brands（私人）", null, ["https://www.happi.com/top-company-profile/markwins/?cyear=2026"]),
+  F("Pixi", "創辦人 Petra Strand（家族經營）", null, ["https://www.pixibeauty.com/pages/about-us"]),
+  F("Pop-arazzi", "未查到持有公司", "在 CVS 販售的指甲油品牌"),
+  V("Raw Sugar", "WM Partners（私募）", null, ["https://www.oaklins.com/us/en/deals/107586/"]),
+  V("Real Techniques", "Future Beauty Brands（Yellow Wood Partners 私募）", null, YWSRC),
+  V("Revlon", "Revlon（私人，2023 年破產重整後由原債權人持有）", null, ["https://www.happi.com/top-company-profile/revlon/"]),
+  V("RoC", "Bridgepoint（私募，2024 年收購）", null, ["https://www.cosmeticsbusiness.com/bridgepoint-acquires-roc-skincare"]),
+  P("Sally Hansen", "coty", COTYREV, COTYSRC),
+  V("Scünci", "Conair（American Securities 私募）"),
+  P("SheaMoisture", "unilever"),
+  F("Sparkle, Shimmer, Shine", "未查到持有公司", "列於 CVS 品牌清單"),
+  F("Starface", "創辦人 Julie Schott、Brian Bordainick", "2026 年獲 Astō Consumer Partners 領投 1.05 億美元，取得少數股權", ["https://www.beautymatter.com/articles/starface-lands-105-million-minority-investment"]),
+  V("Suave", "Evermark（Yellow Wood Partners 私募）", "2023 年由 Unilever 售出；2026 年 1 月與 Elida Beauty 合併為 Evermark", ["https://cosmeticsbusiness.com/suave-brands-company-and-elida-beauty-join-as-evermark"]),
+  V("Sun Bum", "SC Johnson（私人，2019 年收購）", null, ["https://sgbonline.com/sc-johnson-to-acquire-sun-bum/"]),
+  P("The Crème Shop", "lghh", "2022 年以 1.2 億美元取得 65% 股權", ["https://www.businessoffashion.com/news/beauty/south-korean-personal-care-giant-acquires-the-creme-shop-in-120-million-deal/"]),
+  F("The Doux", "創辦人 Maya Smith、Brian Smith", "VMG Partners 少數股權", ["https://beautymatter.com/articles/vmg-partners-invests-in-textured-haircare-brand-the-doux"]),
+  V("Tree Hut", "Naterra（家族企業，私人）", null, ["https://naterra.com/about-us"]),
+  P("TRESemmé", "unilever"),
+  P("Vaseline", "unilever"),
+  P("Vichy Laboratoires", "loreal"),
+  P("W7 Cosmetics", "w7l"),
+  V("Wet n Wild", "Markwins Beauty Brands（私人）", null, ["https://www.happi.com/top-company-profile/markwins/?cyear=2026"]),
+  V("Yes To", "Naturally Original（Lionel Capital 旗下，私人）", null, ["https://www.beautyindependent.com/?p=97556"]),
+
+  // 個人護理品牌（2026-12-20 新增）
+  P("Always", "pg"),
+  P("Always Discreet", "pg"),
+  V("American Crew", "Revlon（私人，2023 年破產重整後由原債權人持有）"),
+  P("Arm & Hammer", "chd"),
+  V("Astroglide", "Combe（家族企業，私人，2023 年收購）", null, ["https://drugstorenews.com/combe-acquire-astroglide"]),
+  P("Bausch + Lomb", "blco", "Bausch Health 持有約 87% 股權", ["https://www.tradingkey.com/markets/stocks/blco/ownership"]),
+  P("Billie", "edgewell", "2021 年收購"),
+  F("Blade", "未查到持有公司", "在 CVS 販售的刮鬍刀品牌"),
+  P("Colgate", "colgate"),
+  F("Cora", "創辦人 Molly Hayward", null, ["https://cora.com/llms.txt"]),
+  P("Cremo", "edgewell", "2020 年收購"),
+  P("Crest", "pg"),
+  F("Da Bomb", "創辦人 Isabel、Caroline Bercaw 姊妹", null, ["https://www.beautyindependent.com/?p=2969"]),
+  F("Dandymen", "創辦人 Lucas Kemper", null, ["https://www.faire.com/brand/b_ynra59t9pv"]),
+  P("Degree", "unilever"),
+  P("Depend", "kmb"),
+  P("Dial", "henkel", "2004 年收購", ["https://www.henkel-northamerica.com/spotlight/2026-26-03-dial-snuggle-and-goet2b-win-product-of-the-year-2026-awards-2136452"]),
+  P("Dove Men+Care", "unilever"),
+  V("Dr Teal's", "Arthea（原 PDC Brands，CVC Capital Partners 私募）", "2026 年 9 月報導 CVC 正評估以約 20 億美元出售 Arthea", ["https://www.businessoffashion.com/news/beauty/report-cvc-explores-2-billion-sale-of-dr-teals-parent-company/"]),
+  V("Dr. Scholl's", "Scholl's Wellness Company（Yellow Wood Partners 私募）", "2019 年以 5.85 億美元向 Bayer 收購", ["https://www.bayer.com/media/en-us/bayer-completes-sale-of-dr-schollstm-brand-to-yellow-wood-partners/"]),
+  V("Duke Cannon", "Main Post Partners（私募，2020 年投資）", "創辦人保留部分股權", ["https://prnewswire.com/news-releases/duke-cannon-announces-strategic-growth-investment-from-main-post-partners-301190198.html"]),
+  V("Fix Your Lid", "Inspired Beauty Brands（私人，2024 年收購）", null, ["https://www.prweb.com/releases/fix-your-lid-launches-new-affordable-no-fuss-mens-haircare-at-major-retailers-302657120.html"]),
+  V("Flamingo", MAMMOTH, null, MSRC),
+  P("Gillette", "pg"),
+  P("Gillette Venus", "pg"),
+  P("Goodline Grooming Co.", "cvs", "CVS 自有品牌，2021 年推出", ["https://www.cvshealth.com/news/pharmacy/cvs-pharmacy-expands-exclusive-store-brand-lines.html"]),
+  V("Harry's", MAMMOTH, "2026 年 1 月報導母公司考慮上市", MSRC),
+  P("Hello", "colgate", "2020 年收購"),
+  P("Irish Spring", "colgate"),
+  P("Jergens", "kao"),
+  P("K-Y", "reckitt", "2014 年收購", ["https://en.wikipedia.org/wiki/K-Y_Jelly"]),
+  P("Kotex", "kmb"),
+  P("L.", "pg", "2019 年收購的生理用品品牌"),
+  F("Lifelines", "創辦人 Melissa Bernstein（Melissa & Doug 共同創辦人）", null, ["https://www.lifelines.com/our-story"]),
+  P("Listerine", "kmb", KENVUE, KSRC),
+  V("Lume", MAMMOTH, null, MSRC),
+  V("Mando", MAMMOTH, null, MSRC),
+  V("Method", "SC Johnson（私人，2017 年收購）"),
+  V("Mrs. Meyer's Clean Day", "SC Johnson（私人）"),
+  P("Nair", "chd"),
+  V("Onyx Professional", "Onyx Brands（Mason Wells 私募，2021 年收購）", null, ["https://www.beautyindependent.com/ulta-beauty-launch-onyx-professional-rebrands-growing-home-foot-care-demand/"]),
+  P("Orajel", "chd"),
+  P("Oral-B", "pg"),
+  F("Ordo", "創辦人 Barty Walsh（英國）", null, ["https://www.ordolife.com/pages/ordo-story"]),
+  P("Philips", "philips"),
+  P("Philips Sonicare", "philips"),
+  P("Poise", "kmb"),
+  P("Pronamel", "haleon", "Sensodyne 旗下產品線"),
+  P("Purell", "clx", "2026 年 4 月收購 GOJO 取得，約 21.5 億美元", ["https://www.barchart.com/story/news/1087797/clorox-completes-acquisition-of-gojo-industries-makers-of-purell"]),
+  P("Refresh", "abbv", "眼藥水，2020 年隨 Allergan 併入 AbbVie"),
+  P("Schick", "edgewell"),
+  P("Secret", "pg"),
+  P("Sensodyne", "haleon"),
+  P("Softsoap", "colgate"),
+  P("Systane", "alcon"),
+  P("Tampax", "pg"),
+  P("The Honey Pot Company", "codi", "2024 年收購；2025 年 12 月報導正評估出售", ["https://www.themiddlemarket.com/latest-news/compass-diversified-reportedly-explores-sale-of-the-honey-pot"]),
+  P("TheraBreath", "chd", "2021 年收購"),
+  V("Vagisil", "Combe（家族企業，私人）", null, ["https://en.wikipedia.org/wiki/Combe_Incorporated"]),
+  V("Wahl", "Wahl Clipper（家族企業，私人）")
 ];
 
 // 百分位：在表中上市母公司之間的位置（0 = 最小，100 = 最大）
@@ -1079,6 +1272,9 @@ let bstate = { q: "", own: "all", sort: "cap", parent: null };
 
 function hasEvents(name) {
   const q = norm(name);
+  // 短名稱（如 RoC、L.）只接受完整品牌名相符，避免誤中 La Roche-Posay 等字串
+  if (q.length <= 4) return EVENTS.some(ev => [ev.en, ev.brand, ...(ev.alias || []), ...groupsOf(ev).flatMap(k => [GROUPS[k].en, ...GROUPS[k].brands])]
+    .some(t => t.split(/[、,\s（]+/).some(w => norm(w) === q)));
   return EVENTS.some(ev => match(ev, q).ok);
 }
 
