@@ -78,3 +78,7 @@ body {
 button { font-family: var(--font-body); cursor: pointer; }
 input, textarea, select { font-family: var(--font-body); }
 a { color: inherit; }
+
+/* 首頁底部的 icon 來源標示 */
+.icon-credit { margin-top: 32px; text-align: center; font-size: 11px; }
+.icon-credit a { color: var(--text3); text-decoration: none; }

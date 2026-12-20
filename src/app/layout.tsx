@@ -3,7 +3,7 @@ import './globals.css'
 import AppNav from '@/components/AppNav'
 
 export const metadata: Metadata = {
-  title: '生活工具箱',
+  title: 'toolbox',
   description: '美妝避雷針、家私集、食譜本與 newsfeed',
 }
 
