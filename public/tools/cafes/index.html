@@ -557,6 +557,10 @@ function renderForm(err = '') {
   </form></div>`;
 }
 const keepInputs = () => { if (!draft) return; draft.name = $('fName').value; draft.area = $('fArea').value; draft.note = $('fNote').value; };
+// 點背景＝取消，但按下和放開都要在背景上。在表單裡按著拖到外面放開（例如選取文字），瀏覽器也會把 click 算在背景，這種不算
+let downOn = null;
+document.addEventListener('pointerdown', e => { downOn = e.target; }, true);
+const clickedOutside = (e, id) => e.target.id === id && downOn === e.target && document.elementFromPoint(e.clientX, e.clientY) === e.target;
 function areaSug() {
   const box = $('aSug'), q = $('fArea').value.trim().toLowerCase();
   const list = areas().filter(a => a.includes(q) && a !== q).sort((a, b) => !a.startsWith(q) - !b.startsWith(q)); // 開頭符合的排前面
@@ -568,7 +572,7 @@ $('sheet').addEventListener('input', e => { if (e.target.id === 'fArea') areaSug
 $('sheet').addEventListener('click', async e => {
   const sa = e.target.closest('[data-area]');
   if (sa) { $('fArea').value = sa.dataset.area; $('aSug').hidden = true; return; }
-  if (e.target.id === 'ov' || e.target.id === 'fCancel') { draft = null; renderForm(); return; }
+  if (clickedOutside(e, 'ov') || e.target.id === 'fCancel') { draft = null; renderForm(); return; }
   const s = e.target.closest('.seg button');
   if (s) { const v = s.dataset.v; draft.attrs[s.dataset.k] = v === 'true' ? true : v === 'false' ? false : v; slideTo(s); return; }
   const rm = e.target.closest('[data-rm]');
@@ -632,7 +636,7 @@ function renderSettings(err = '') {
 }
 $('ssheet').addEventListener('click', e => {
   const t = e.target;
-  if (t.id === 'sov' || t.id === 'sCancel') { sd = null; renderSettings(); return; }
+  if (clickedOutside(e, 'sov') || t.id === 'sCancel') { sd = null; renderSettings(); return; }
   keepLabels();
   if (t.id === 'sAdd') {
     sd.list.push({ key: 'c' + Date.now().toString(36), label: '', kind: 'yesno', icon: 'star', isNew: true });
