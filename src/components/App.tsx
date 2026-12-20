@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, type MutableRefObject } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Recipe, AppSettings, Ingredient, RecipeUrl } from '@/types'
 import styles from './App.module.css'
@@ -58,10 +58,14 @@ export default function App() {
   const [currentId, setCurrentId] = useState<number | null>(null)
   const [editRecipe, setEditRecipe] = useState<Recipe | null>(null)
   const [scales, setScales] = useState<Record<number, number>>({})
-  const [toast, setToast] = useState<{ msg: string; undoId?: number } | null>(null)
+  const [toast, setToast] = useState<{ msg: string; undoId?: number; error?: boolean } | null>(null)
   const [deletedRecipes, setDeletedRecipes] = useState<Recipe[]>([])
   const [confirmDelete, setConfirmDelete] = useState<Recipe | null>(null)
   const [searchState, setSearchState] = useState<SearchState>(EMPTY_SEARCH)
+  const [formKey, setFormKey] = useState(0) // 每次開新的表單就換一個 key，內容才會清空
+  const [pendingLeave, setPendingLeave] = useState<{ go: () => void } | null>(null)
+  const dirtyRef = useRef(false)  // 表單／設定有沒有還沒儲存的內容
+  const savingRef = useRef(false) // 儲存中，避免連按兩下存成兩筆
 
   // ── Data loading ──
   const loadData = useCallback(async () => {
@@ -86,6 +90,25 @@ export default function App() {
 
   const toTop = () => window.scrollTo(0, 0)
 
+  // ── 有未儲存的內容時，離開前先確認 ──
+  const guard = (go: () => void) => { if (dirtyRef.current) setPendingLeave({ go }); else go() }
+
+  useEffect(() => {
+    // 最外層的工具列是一般連結：在 window 的 capture 階段先攔下來
+    const onClick = (e: MouseEvent) => {
+      if (!dirtyRef.current || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
+      if (!a || a.target === '_blank') return
+      e.preventDefault(); e.stopPropagation()
+      setPendingLeave({ go: () => { window.location.href = a.href } })
+    }
+    // 重新整理、關掉分頁：由瀏覽器跳出自己的確認
+    const onUnload = (e: BeforeUnloadEvent) => { if (dirtyRef.current) { e.preventDefault(); e.returnValue = '' } }
+    window.addEventListener('click', onClick, true)
+    window.addEventListener('beforeunload', onUnload)
+    return () => { window.removeEventListener('click', onClick, true); window.removeEventListener('beforeunload', onUnload) }
+  }, [])
+
   // ── Navigation ──
   const goTab = (v: View) => { setView(v); setEditRecipe(null); setCurrentId(null); toTop() }
   const openRecipe = (id: number) => { setCurrentId(id); setEditRecipe(null); toTop() }
@@ -95,6 +118,7 @@ export default function App() {
       tags: {}, ingredients: Object.fromEntries(settings.ingredient_categories.map(c=>[c,[]])),
       urls: [], note: ''
     })
+    setFormKey(k => k + 1)
     setCurrentId(null)
     if (view === 'settings') setView('list')
     toTop()
@@ -103,14 +127,18 @@ export default function App() {
   // ── Recipe CRUD ──
   const saveRecipe = async (r: Recipe) => {
     if (!r.name.trim()) { setToast({ msg: '請填寫食譜名稱' }); return }
-    if (r.id && recipes.find(x => x.id === r.id)) {
-      const { data } = await supabase.from('recipes').update(r).eq('id', r.id).select().single()
-      if (data) { setRecipes(prev => [data, ...prev.filter(x => x.id !== r.id)]); setCurrentId(r.id) }
-    } else {
-      const { id: _id, ...rest } = r as any
-      const { data } = await supabase.from('recipes').insert(rest).select().single()
-      if (data) { setRecipes(prev => [data, ...prev]); setCurrentId(data.id) }
-    }
+    if (savingRef.current) return
+    savingRef.current = true
+    const isUpdate = !!r.id && recipes.some(x => x.id === r.id)
+    const { id: _id, ...rest } = r as any
+    const { data, error } = isUpdate
+      ? await supabase.from('recipes').update(r).eq('id', r.id).select().single()
+      : await supabase.from('recipes').insert(rest).select().single()
+    savingRef.current = false
+    // 沒存進去就留在表單，內容不會不見
+    if (error || !data) { setToast({ msg: '儲存失敗，內容還在，請檢查網路後再試一次', error: true }); return }
+    setRecipes(prev => [data, ...prev.filter(x => x.id !== data.id)])
+    setCurrentId(data.id)
     setEditRecipe(null)
     setToast({ msg: '已儲存' })
     toTop()
@@ -140,8 +168,13 @@ export default function App() {
 
   // ── Settings CRUD ──
   const saveSettings = async (next: AppSettings) => {
+    if (savingRef.current) return
+    savingRef.current = true
+    const { error } = await supabase.from('app_settings').update(next).eq('id', 1).select().single()
+    savingRef.current = false
+    if (error) { setToast({ msg: '儲存失敗，內容還在，請檢查網路後再試一次', error: true }); return }
     setSettings(next)
-    await supabase.from('app_settings').update(next).eq('id', 1)
+    setToast({ msg: '已儲存' })
   }
 
   const currentRecipe = recipes.find(r => r.id === currentId) || null
@@ -151,7 +184,7 @@ export default function App() {
       <header className={styles.hdr}><div className={`${styles.wrap} ${styles.hdrRow}`}>
         <h1 className={styles.hdrTitle}>食譜本</h1>
         <div className={styles.hdrActions}>
-          <button type="button" className={styles.hbtn} onClick={startNew}><PlusIcon /> 新增</button>
+          <button type="button" className={styles.hbtn} onClick={() => guard(startNew)}><PlusIcon /> 新增</button>
         </div>
       </div></header>
 
@@ -159,7 +192,7 @@ export default function App() {
         <div className={`${styles.wrap} ${styles.tabs}`}>
           {TABS.map(t => (
             <button key={t.v} type="button" className={`${styles.tab} ${view===t.v ? styles.tabActive : ''}`}
-              aria-current={view===t.v ? 'page' : undefined} onClick={() => goTab(t.v)}>
+              aria-current={view===t.v ? 'page' : undefined} onClick={() => guard(() => goTab(t.v))}>
               {t.label}
             </button>
           ))}
@@ -171,13 +204,15 @@ export default function App() {
           <div className={styles.hint}>載入中…</div>
         ) : editRecipe ? (
           <RecipeForm
+            key={formKey}
+            dirtyRef={dirtyRef}
             recipe={editRecipe}
             settings={settings}
             onSave={saveRecipe}
             onCancel={() => { setEditRecipe(null); toTop() }}
           />
         ) : view === 'settings' ? (
-          <SettingsPanel settings={settings} onSave={saveSettings} />
+          <SettingsPanel settings={settings} onSave={saveSettings} dirtyRef={dirtyRef} />
         ) : currentRecipe ? (
           <RecipeView
             recipe={currentRecipe}
@@ -215,10 +250,24 @@ export default function App() {
         </div>
       )}
 
+      {/* 有未儲存的內容 */}
+      {pendingLeave && (
+        <div className={styles.modalOverlay}>
+          <div className={styles.modal} role="dialog" aria-modal="true" aria-label="還沒儲存">
+            <div className={styles.modalTitle}>還沒儲存</div>
+            <div className={styles.modalBody}>離開的話，剛剛修改的內容會不見。</div>
+            <div className={styles.modalActions}>
+              <button type="button" className={`${styles.btn} ${styles.btnDanger}`} onClick={() => { const { go } = pendingLeave; dirtyRef.current = false; setPendingLeave(null); go() }}>放棄修改</button>
+              <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => setPendingLeave(null)}>繼續編輯</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* TOAST */}
       {toast && (
         <div className={styles.toast}>
-          <CheckIcon /> {toast.msg}
+          {!toast.error && <CheckIcon />} {toast.msg}
           {toast.undoId && (
             <button className={styles.toastUndo} onClick={() => { undoDelete(toast.undoId!); setToast(null) }}>復原</button>
           )}
@@ -325,8 +374,8 @@ function RecipeView({ recipe, scale, onScaleChange, onBack, onEdit, onDelete, se
 // ──────────────────────────────────────────────
 // RECIPE FORM
 // ──────────────────────────────────────────────
-function RecipeForm({ recipe, settings, onSave, onCancel }: {
-  recipe: Recipe, settings: AppSettings,
+function RecipeForm({ recipe, settings, onSave, onCancel, dirtyRef }: {
+  recipe: Recipe, settings: AppSettings, dirtyRef: MutableRefObject<boolean>,
   onSave: (r: Recipe) => void, onCancel: () => void
 }) {
   const [r, setR] = useState<Recipe>(JSON.parse(JSON.stringify(recipe)))
@@ -338,6 +387,7 @@ function RecipeForm({ recipe, settings, onSave, onCancel }: {
   }>>({})
 
   const isEdit = Boolean(recipe.id && recipe.id > 0)
+  useDirty(dirtyRef, JSON.stringify(r) !== JSON.stringify(recipe))
 
   const ingWithCats = { ...r.ingredients }
   settings.ingredient_categories.forEach(c => { if (!ingWithCats[c]) ingWithCats[c] = [] })
@@ -674,10 +724,15 @@ function SearchPanel({ recipes, settings, searchState, onSearchChange, onOpen }:
   )
 }
 
+// 把「有沒有未儲存的內容」告訴外層；元件關掉時歸零
+function useDirty(ref: MutableRefObject<boolean>, dirty: boolean) {
+  useEffect(() => { ref.current = dirty; return () => { ref.current = false } }, [ref, dirty])
+}
+
 // ──────────────────────────────────────────────
 // SETTINGS PANEL
 // ──────────────────────────────────────────────
-function SettingsPanel({ settings, onSave }: { settings: AppSettings, onSave: (s:AppSettings)=>void }) {
+function SettingsPanel({ settings, onSave, dirtyRef }: { settings: AppSettings, onSave: (s:AppSettings)=>void, dirtyRef: MutableRefObject<boolean> }) {
   const [s, setS] = useState<AppSettings>(JSON.parse(JSON.stringify(settings)))
   const [newType, setNewType] = useState('')
   const [newTagVals, setNewTagVals] = useState<Record<string,string>>({})
@@ -712,6 +767,10 @@ function SettingsPanel({ settings, onSave }: { settings: AppSettings, onSave: (s
   // 變更先暫存在畫面上，按「儲存變更」才寫入，避免誤觸
   const commit = (next: AppSettings) => setS(next)
   const dirty = JSON.stringify(s) !== JSON.stringify(settings)
+  // 打到一半、還沒按新增的字也算
+  const typing = !!(newType.trim() || newCat.trim() || [...Object.values(newTagVals), ...Object.values(newIngs)].some(v => v?.trim())
+    || (editingType !== null && editingTypeVal !== editingType) || (editingCat !== null && editingCatVal !== editingCat))
+  useDirty(dirtyRef, dirty || typing)
 
   return (
     <div>
