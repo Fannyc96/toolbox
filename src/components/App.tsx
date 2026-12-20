@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback, useRef, type MutableRefObject } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Recipe, AppSettings, Ingredient, RecipeUrl } from '@/types'
 import styles from './App.module.css'
@@ -91,6 +91,39 @@ export default function App() {
   const toTop = () => window.scrollTo(0, 0)
 
   // ── 有未儲存的內容時，離開前先確認 ──
+  // 上一頁／手機往回滑：一有改動就在瀏覽紀錄多放一格（同一個網址，state 帶 __guard），
+  // 按上一頁會先退掉這一格，這時再放回去並跳出確認
+  const armedRef = useRef(false)
+  const arm = useCallback(() => {
+    // 保留 Next 自己的 state，不然 Next 會在上一頁時重新載入整頁
+    window.history.pushState({ ...window.history.state, __guard: true }, '', window.location.href)
+    armedRef.current = true
+  }, [])
+  const setDirty = useCallback((dirty: boolean) => {
+    dirtyRef.current = dirty
+    if (dirty && !armedRef.current) arm()
+  }, [arm])
+
+  useEffect(() => {
+    const path = window.location.pathname
+    armedRef.current = !!window.history.state?.__guard // 重新整理或從別頁回來時，可能正停在那一格
+    const onPop = (e: PopStateEvent) => {
+      if (e.state?.__guard) { armedRef.current = true; return } // 下一頁又走回這一格
+      if (!armedRef.current) return
+      armedRef.current = false
+      if (window.location.pathname !== path) return
+      if (!dirtyRef.current) { window.history.back(); return } // 沒有未儲存的內容：多的那一格直接跳過
+      arm()
+      setPendingLeave({ go: () => {
+        armedRef.current = false
+        setView('search'); setEditRecipe(null); setCurrentId(null) // 沒有上一頁可回時，至少回到搜尋
+        window.history.go(-2)
+      } })
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [arm])
+
   const guard = (go: () => void) => { if (dirtyRef.current) setPendingLeave({ go }); else go() }
 
   useEffect(() => {
@@ -100,7 +133,7 @@ export default function App() {
       const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
       if (!a || a.target === '_blank') return
       e.preventDefault(); e.stopPropagation()
-      setPendingLeave({ go: () => { window.location.href = a.href } })
+      setPendingLeave({ go: () => { if (armedRef.current) window.location.replace(a.href); else window.location.href = a.href } })
     }
     // 重新整理、關掉分頁：由瀏覽器跳出自己的確認
     const onUnload = (e: BeforeUnloadEvent) => { if (dirtyRef.current) { e.preventDefault(); e.returnValue = '' } }
@@ -205,14 +238,14 @@ export default function App() {
         ) : editRecipe ? (
           <RecipeForm
             key={formKey}
-            dirtyRef={dirtyRef}
+            onDirty={setDirty}
             recipe={editRecipe}
             settings={settings}
             onSave={saveRecipe}
             onCancel={() => { setEditRecipe(null); toTop() }}
           />
         ) : view === 'settings' ? (
-          <SettingsPanel settings={settings} onSave={saveSettings} dirtyRef={dirtyRef} />
+          <SettingsPanel settings={settings} onSave={saveSettings} onDirty={setDirty} />
         ) : currentRecipe ? (
           <RecipeView
             recipe={currentRecipe}
@@ -374,8 +407,8 @@ function RecipeView({ recipe, scale, onScaleChange, onBack, onEdit, onDelete, se
 // ──────────────────────────────────────────────
 // RECIPE FORM
 // ──────────────────────────────────────────────
-function RecipeForm({ recipe, settings, onSave, onCancel, dirtyRef }: {
-  recipe: Recipe, settings: AppSettings, dirtyRef: MutableRefObject<boolean>,
+function RecipeForm({ recipe, settings, onSave, onCancel, onDirty }: {
+  recipe: Recipe, settings: AppSettings, onDirty: (dirty: boolean) => void,
   onSave: (r: Recipe) => void, onCancel: () => void
 }) {
   const [r, setR] = useState<Recipe>(JSON.parse(JSON.stringify(recipe)))
@@ -387,7 +420,7 @@ function RecipeForm({ recipe, settings, onSave, onCancel, dirtyRef }: {
   }>>({})
 
   const isEdit = Boolean(recipe.id && recipe.id > 0)
-  useDirty(dirtyRef, JSON.stringify(r) !== JSON.stringify(recipe))
+  useDirty(onDirty, JSON.stringify(r) !== JSON.stringify(recipe))
 
   const ingWithCats = { ...r.ingredients }
   settings.ingredient_categories.forEach(c => { if (!ingWithCats[c]) ingWithCats[c] = [] })
@@ -725,14 +758,14 @@ function SearchPanel({ recipes, settings, searchState, onSearchChange, onOpen }:
 }
 
 // 把「有沒有未儲存的內容」告訴外層；元件關掉時歸零
-function useDirty(ref: MutableRefObject<boolean>, dirty: boolean) {
-  useEffect(() => { ref.current = dirty; return () => { ref.current = false } }, [ref, dirty])
+function useDirty(onDirty: (dirty: boolean) => void, dirty: boolean) {
+  useEffect(() => { onDirty(dirty); return () => onDirty(false) }, [onDirty, dirty])
 }
 
 // ──────────────────────────────────────────────
 // SETTINGS PANEL
 // ──────────────────────────────────────────────
-function SettingsPanel({ settings, onSave, dirtyRef }: { settings: AppSettings, onSave: (s:AppSettings)=>void, dirtyRef: MutableRefObject<boolean> }) {
+function SettingsPanel({ settings, onSave, onDirty }: { settings: AppSettings, onSave: (s:AppSettings)=>void, onDirty: (dirty: boolean)=>void }) {
   const [s, setS] = useState<AppSettings>(JSON.parse(JSON.stringify(settings)))
   const [newType, setNewType] = useState('')
   const [newTagVals, setNewTagVals] = useState<Record<string,string>>({})
@@ -770,7 +803,7 @@ function SettingsPanel({ settings, onSave, dirtyRef }: { settings: AppSettings, 
   // 打到一半、還沒按新增的字也算
   const typing = !!(newType.trim() || newCat.trim() || [...Object.values(newTagVals), ...Object.values(newIngs)].some(v => v?.trim())
     || (editingType !== null && editingTypeVal !== editingType) || (editingCat !== null && editingCatVal !== editingCat))
-  useDirty(dirtyRef, dirty || typing)
+  useDirty(onDirty, dirty || typing)
 
   return (
     <div>
