@@ -27,8 +27,6 @@ export default function Page() {
           <small>查品牌爭議與所屬集團</small>
         </Link>
       </div>
-      {/* Flaticon 免費授權要求在網站上標示來源 */}
-      <p className="icon-credit"><a href="https://www.flaticon.com/free-icon/tools-box_12451764" target="_blank" rel="noopener noreferrer">Toolbox icon from Flaticon</a></p>
     </main>
   )
 }
